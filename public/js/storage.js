@@ -16,10 +16,22 @@ const DEFAULT_SETTINGS = {
   forceDemo: false,
   providerConsent: false,
   accessCode: '',
+  // Aparência
+  theme: 'auto', // 'auto' (segue o aparelho), 'light' ou 'dark'
+  accent: 'verde', // verde, azul, roxo, rosa, grafite
+  textSize: 'normal', // normal, grande, extra
+  useName: true, // a tutora chama a pessoa pelo nome
+};
+
+const DEFAULT_PROFILE = {
+  name: '',
+  photo: '', // data URL JPEG pequena (256 px), guardada só aqui
+  dailyGoal: 10, // falas por dia
+  reason: '',
 };
 
 function emptyState() {
-  return { version: 1, settings: { ...DEFAULT_SETTINGS }, sessions: [] };
+  return { version: 1, settings: { ...DEFAULT_SETTINGS }, profile: { ...DEFAULT_PROFILE }, sessions: [] };
 }
 
 let state = load();
@@ -32,6 +44,7 @@ function load() {
     return {
       version: 1,
       settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+      profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
     };
   } catch {
@@ -65,6 +78,16 @@ export function updateSettings(patch) {
   }
   save();
   return state.settings;
+}
+
+export function getProfile() {
+  return state.profile;
+}
+
+export function updateProfile(patch) {
+  state.profile = { ...state.profile, ...patch };
+  save();
+  return state.profile;
 }
 
 export function getSessions() {
@@ -130,6 +153,7 @@ export function exportData() {
     app: 'Papo Fluente',
     exportedAt: new Date().toISOString(),
     settings,
+    profile: state.profile,
     sessions: state.sessions,
     progress: computeProgress(),
   };
@@ -175,7 +199,10 @@ export function computeProgress() {
 
   const practice = sessions.flatMap((s) => s.messages.filter((m) => m.role === 'practice'));
 
+  const today = dayKey(new Date().toISOString());
+
   return {
+    today: userMsgs.filter((m) => dayKey(m.ts) === today).length,
     conversations: sessions.length,
     messagesSent: userMsgs.length,
     spokenMessages: userMsgs.filter((m) => m.spoken).length,

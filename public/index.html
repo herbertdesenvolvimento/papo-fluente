@@ -11,6 +11,7 @@
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="stylesheet" href="/css/styles.css" />
+    <script src="/js/theme-boot.js"></script>
     <script type="module" src="/js/app.js"></script>
   </head>
   <body>
@@ -23,27 +24,67 @@
       </a>
       <span id="mode-badge" class="mode-badge" role="status"></span>
       <nav class="mainnav" aria-label="Principal">
-        <a href="#/inicio" data-route="inicio">Início</a>
-        <a href="#/praticar" data-route="praticar">Praticar</a>
-        <a href="#/progresso" data-route="progresso">Progresso</a>
-        <a href="#/ajustes" data-route="ajustes">Ajustes</a>
+        <a href="#/inicio" data-route="inicio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11h3v9h6v-6h2v6h6v-9h3L12 3Z"/></svg><span>Início</span></a>
+        <a href="#/praticar" data-route="praticar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg><span>Praticar</span></a>
+        <a href="#/progresso" data-route="progresso">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h3v10H4Zm6.5 0V4h3v16h-3ZM17 20v-7h3v7h-3Z"/></svg><span>Progresso</span></a>
+        <a href="#/perfil" data-route="perfil">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg><span>Perfil</span></a>
+        <a href="#/ajustes" data-route="ajustes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h10v2H3V6Zm14 0h4v2h-4V6Zm-2-2h2v6h-2V4ZM3 16h4v2H3v-2Zm8 0h10v2H11v-2Zm-2-2h2v6H9v-6Z"/></svg><span>Ajustes</span></a>
       </nav>
+      <div class="top-actions">
+        <button type="button" class="icon-btn icon-btn-sm" id="theme-toggle" aria-label="Mudar para o tema escuro" title="Tema claro ou escuro">
+          <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+          <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM11 1h2v3h-2V1Zm0 19h2v3h-2v-3ZM1 11h3v2H1v-2Zm19 0h3v2h-3v-2ZM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1Zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1ZM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4ZM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4Z"/></svg>
+        </button>
+        <a href="#/perfil" class="avatar avatar-sm" id="top-avatar" aria-label="Seu perfil" title="Seu perfil"></a>
+      </div>
     </header>
 
     <main id="main" tabindex="-1">
       <!-- INÍCIO -->
       <section id="view-inicio" class="view" aria-labelledby="h-inicio" hidden>
         <div class="hero">
-          <h1 id="h-inicio">Seu inglês melhora quando você fala.</h1>
-          <p class="lead">
+          <div class="hello">
+            <a href="#/perfil" class="avatar avatar-lg" id="home-avatar" aria-label="Editar seu perfil"></a>
+            <div>
+              <p class="eyebrow" id="home-greeting">Olá!</p>
+              <h1 id="h-inicio">Seu inglês melhora quando você fala.</h1>
+            </div>
+          </div>
+          <p class="lead" id="home-lead">
             Converse em voz alta com a tutora: ela responde falando, corrige o que você disse com explicação em português
             e pede para você repetir do jeito certo.
           </p>
+          <div class="goal" id="goal">
+            <div class="goal-head">
+              <strong>Meta de hoje</strong>
+              <span id="goal-text"></span>
+            </div>
+            <div class="meter" aria-hidden="true"><span id="goal-bar"></span></div>
+            <p class="hint" id="goal-hint"></p>
+          </div>
           <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="#/praticar">Começar a praticar</a>
-            <button type="button" class="btn btn-ghost btn-lg" id="resume-btn" hidden>Continuar última conversa</button>
+            <a class="btn btn-primary btn-lg" href="#/praticar">Montar uma conversa</a>
+            <button type="button" class="btn btn-ghost btn-lg" id="resume-btn" hidden>Continuar a última</button>
           </div>
         </div>
+
+        <section class="quick" aria-labelledby="h-quick">
+          <h2 id="h-quick">Comece rápido</h2>
+          <p class="hint" id="quick-hint">Toque em um tema e a conversa começa na hora.</p>
+          <div class="quick-topics" id="quick-topics"></div>
+        </section>
+
+        <p class="nudge" id="profile-nudge" hidden>
+          <span>Deixe o app com a sua cara:</span>
+          <a href="#/perfil">coloque seu nome, foto e escolha o tema</a>
+        </p>
+
+        <h2 class="section-title">Como funciona</h2>
         <ul class="feature-list">
           <li>
             <h2>Fale, não digite</h2>
@@ -58,7 +99,6 @@
             <p>Iniciante, intermediário ou avançado. Prefere digitar? O teclado continua lá.</p>
           </li>
         </ul>
-        <p class="small muted" id="home-progress"></p>
       </section>
 
       <!-- PRATICAR: escolha -->
@@ -170,9 +210,66 @@
         <ul id="history" class="history"></ul>
       </section>
 
+      <!-- PERFIL -->
+      <section id="view-perfil" class="view" aria-labelledby="h-perfil" hidden>
+        <h1 id="h-perfil">Seu perfil</h1>
+        <p class="muted">Tudo aqui fica só neste aparelho. Não há cadastro.</p>
+
+        <section class="card" aria-labelledby="h-quem">
+          <h2 id="h-quem">Foto e nome</h2>
+          <div class="profile-row">
+            <div class="avatar avatar-xl" id="profile-avatar"></div>
+            <div class="profile-photo">
+              <div class="row wrap">
+                <label class="btn btn-primary btn-sm file-btn">
+                  <input type="file" id="photo-input" accept="image/*" class="visually-hidden" aria-describedby="photo-hint" />
+                  <span id="photo-label">Escolher foto</span>
+                </label>
+                <button type="button" class="btn btn-ghost btn-sm" id="photo-remove" hidden>Remover foto</button>
+              </div>
+              <p class="hint" id="photo-hint">A foto é recortada, reduzida e guardada só neste aparelho. Ela nunca é enviada para a IA.</p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="profile-name">Como você quer ser chamado(a)?</label>
+            <input id="profile-name" type="text" maxlength="40" autocomplete="given-name" placeholder="Seu nome ou apelido" />
+          </div>
+          <label class="check"><input type="checkbox" id="use-name" />
+            <span>A tutora pode me chamar pelo nome
+              <span class="hint block">Com a IA ligada, só o nome vai junto com a conversa — nunca a foto.</span></span></label>
+        </section>
+
+        <section class="card" aria-labelledby="h-meta">
+          <h2 id="h-meta">Meta diária</h2>
+          <p class="hint">Quantas falas (ou mensagens) você quer praticar por dia? A barra na tela inicial acompanha.</p>
+          <div class="seg" role="radiogroup" aria-labelledby="h-meta" id="goal-choices"></div>
+        </section>
+
+        <section class="card" aria-labelledby="h-motivo">
+          <h2 id="h-motivo">Por que você está aprendendo?</h2>
+          <p class="hint">Só para você lembrar do seu objetivo. Fica na tela inicial.</p>
+          <div class="chip-choices" role="radiogroup" aria-labelledby="h-motivo" id="reason-choices"></div>
+        </section>
+
+        <section class="card" aria-labelledby="h-aparencia">
+          <h2 id="h-aparencia">Aparência</h2>
+          <h3 class="sub" id="h-tema">Tema</h3>
+          <div class="seg" role="radiogroup" aria-labelledby="h-tema" id="theme-choices"></div>
+          <h3 class="sub" id="h-cor">Cor principal</h3>
+          <div class="swatches" role="radiogroup" aria-labelledby="h-cor" id="accent-choices"></div>
+          <h3 class="sub" id="h-letra">Tamanho do texto</h3>
+          <div class="seg" role="radiogroup" aria-labelledby="h-letra" id="size-choices"></div>
+          <div class="preview" aria-hidden="true">
+            <div class="msg tutor"><div class="bubble"><p class="meta"><span>Tutora Gentil</span></p><p class="reply" lang="en">Hi! What did you do last weekend?</p></div></div>
+            <div class="msg user"><div class="bubble"><p lang="en">I went to the beach with my friends.</p></div></div>
+          </div>
+        </section>
+      </section>
+
       <!-- AJUSTES -->
       <section id="view-ajustes" class="view" aria-labelledby="h-ajustes" hidden>
         <h1 id="h-ajustes">Ajustes</h1>
+        <p class="muted">Nome, foto, meta e aparência (tema claro ou escuro) ficam em <a href="#/perfil">Perfil</a>.</p>
 
         <section class="card" aria-labelledby="h-tutora">
           <h2 id="h-tutora">Personalidade da tutora</h2>
@@ -225,7 +322,7 @@
           <div class="row wrap">
             <button type="button" class="btn btn-ghost" data-action="export">Exportar dados (JSON)</button>
             <button type="button" class="btn btn-danger" data-action="clear-history">Apagar histórico</button>
-            <button type="button" class="btn btn-danger" data-action="clear-all">Apagar tudo (histórico e ajustes)</button>
+            <button type="button" class="btn btn-danger" data-action="clear-all">Apagar tudo (histórico, perfil e ajustes)</button>
           </div>
         </section>
 

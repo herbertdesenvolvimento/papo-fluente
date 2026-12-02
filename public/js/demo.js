@@ -283,10 +283,12 @@ function nextQuestion(topic, level, history) {
   return pick(fresh.length ? fresh : pool);
 }
 
-export function demoOpening({ topic, level, persona }) {
+export function demoOpening({ topic, level, persona, name = '' }) {
   const p = OPENINGS[persona] ? persona : 'gentil';
   const topicText = topic?.en || topic?.label || 'anything you like';
-  const greeting = OPENINGS[p][level].replace('{topic}', topicText);
+  let greeting = OPENINGS[p][level].replace('{topic}', topicText);
+  // Com nome no perfil: "Hi, Ana!" / "look who showed up, Ana."
+  if (name) greeting = greeting.replace(/[!.]/, (m) => `, ${name}${m}`);
   return {
     reply: `${greeting} ${questionPool(topic, level)[0]}`,
     corrections: [],

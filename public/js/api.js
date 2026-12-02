@@ -27,7 +27,7 @@ export async function fetchServerConfig() {
   }
 }
 
-export async function sendToTutor({ level, persona, adultConfirmed, topic, messages, accessCode, signal }) {
+export async function sendToTutor({ level, persona, adultConfirmed, topic, messages, learnerName, accessCode, signal }) {
   let res;
   try {
     res = await fetch('/api/chat', {
@@ -37,7 +37,7 @@ export async function sendToTutor({ level, persona, adultConfirmed, topic, messa
         Accept: 'application/json',
         ...(accessCode ? { 'X-Access-Code': accessCode } : {}),
       },
-      body: JSON.stringify({ level, persona, adultConfirmed, topic, messages }),
+      body: JSON.stringify({ level, persona, adultConfirmed, topic, messages, ...(learnerName ? { learnerName } : {}) }),
       signal,
     });
   } catch (err) {

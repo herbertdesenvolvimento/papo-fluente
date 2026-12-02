@@ -95,7 +95,8 @@ async function confirmAction(text, okLabel = 'Apagar') {
 
 /* ---------- roteamento ---------- */
 
-const ROUTES = ['inicio', 'praticar', 'progresso', 'ajustes'];
+const ROUTES = ['inicio', 'praticar', 'progresso', 'perfil', 'ajustes'];
+const ROUTE_TITLES = { inicio: 'Início', praticar: 'Praticar', progresso: 'Progresso', perfil: 'Perfil', ajustes: 'Ajustes' };
 
 function route() {
   const name = (location.hash.match(/^#\/(\w+)/) || [])[1];
@@ -110,14 +111,85 @@ function route() {
   if (current === 'inicio') renderHome();
   if (current === 'praticar') renderPractice();
   if (current === 'progresso') renderProgress();
+  if (current === 'perfil') renderProfile();
   if (current === 'ajustes') renderSettings();
-  document.title = `${{ inicio: 'Início', praticar: 'Praticar', progresso: 'Progresso', ajustes: 'Ajustes' }[current]} · Papo Fluente`;
+  document.title = `${ROUTE_TITLES[current]} · Papo Fluente`;
   // Leva o foco para o título da tela (ajuda leitores de tela e teclado).
   const heading = $$(`#view-${current} h1`).find((h) => h.offsetParent !== null);
   if (heading && document.activeElement !== $('#composer-input')) {
     heading.setAttribute('tabindex', '-1');
     heading.focus({ preventScroll: false });
   }
+}
+
+/* ---------- aparência e avatar ---------- */
+
+const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+const THEME_COLORS = { light: '#0f6b63', dark: '#0b1d1b' };
+
+function effectiveTheme() {
+  const { theme } = store.getSettings();
+  if (theme === 'light' || theme === 'dark') return theme;
+  return darkQuery?.matches ? 'dark' : 'light';
+}
+
+function applyAppearance() {
+  const { theme, accent, textSize } = store.getSettings();
+  const root = document.documentElement;
+  if (theme === 'light' || theme === 'dark') root.setAttribute('data-theme', theme);
+  else root.removeAttribute('data-theme');
+  if (accent && accent !== 'verde') root.setAttribute('data-accent', accent);
+  else root.removeAttribute('data-accent');
+  if (textSize && textSize !== 'normal') root.setAttribute('data-size', textSize);
+  else root.removeAttribute('data-size');
+
+  // Cor da barra do sistema (celular) acompanha o tema escolhido.
+  const eff = effectiveTheme();
+  for (const meta of $$('meta[name="theme-color"]')) {
+    const media = meta.getAttribute('media') || '';
+    const own = media.includes('dark') ? 'dark' : 'light';
+    meta.setAttribute('content', THEME_COLORS[theme === 'auto' ? own : eff]);
+  }
+  const btn = $('#theme-toggle');
+  btn.dataset.effective = eff;
+  const label = eff === 'dark' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+}
+
+const PERSON_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg>';
+
+function initials(name) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '';
+  const first = [...parts[0]][0] || '';
+  const last = parts.length > 1 ? [...parts[parts.length - 1]][0] || '' : '';
+  return (first + last).toUpperCase();
+}
+
+/** Preenche um elemento .avatar com a foto, as iniciais ou um ícone. */
+function fillAvatar(node) {
+  const { photo, name } = store.getProfile();
+  if (photo && photo.startsWith('data:image/')) {
+    node.replaceChildren(el('img', { src: photo, alt: '' }));
+  } else if (initials(name)) {
+    node.replaceChildren(el('span', { 'aria-hidden': 'true', text: initials(name) }));
+  } else {
+    node.innerHTML = PERSON_ICON;
+  }
+}
+
+function renderAvatars() {
+  for (const id of ['#top-avatar', '#home-avatar', '#profile-avatar']) fillAvatar($(id));
+  const { name } = store.getProfile();
+  $('#top-avatar').setAttribute('aria-label', name ? `Seu perfil (${name})` : 'Seu perfil');
+}
+
+function learnerName() {
+  const s = store.getSettings();
+  const name = store.getProfile().name.trim();
+  return s.useName && name ? name.slice(0, 40) : '';
 }
 
 /* ---------- selo de modo ---------- */
@@ -205,15 +277,72 @@ function bindPersonaSwitches() {
 
 /* ---------- início ---------- */
 
+const REASONS = {
+  trabalho: 'Trabalho',
+  viagem: 'Viagens',
+  estudos: 'Estudos e provas',
+  series: 'Filmes, séries e música',
+  pessoas: 'Conversar com pessoas',
+  diversao: 'Por diversão',
+};
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
 function renderHome() {
+  const profile = store.getProfile();
+  const settings = store.getSettings();
+  const name = profile.name.trim().split(/\s+/)[0] || '';
+  $('#home-greeting').textContent = name ? `${greeting()}, ${name}!` : `${greeting()}!`;
+  $('#home-lead').textContent = REASONS[profile.reason]
+    ? `Seu objetivo: ${REASONS[profile.reason].toLowerCase()}. Converse em voz alta com a tutora: ela responde falando, corrige o que você disse e pede para você repetir do jeito certo.`
+    : 'Converse em voz alta com a tutora: ela responde falando, corrige o que você disse com explicação em português e pede para você repetir do jeito certo.';
+
   const last = store.getSessions().find((s) => s.messages.some((m) => m.role === 'user'));
   const resume = $('#resume-btn');
   resume.hidden = !last;
+  resume.textContent = last ? `Continuar: ${last.topic?.label || 'última conversa'}` : 'Continuar a última';
   resume.onclick = () => last && openSession(last.id);
+
+  // Meta diária: conta falas/mensagens reais de hoje.
   const p = store.computeProgress();
-  $('#home-progress').textContent = p.messagesSent
-    ? `Até agora: ${p.conversations} conversa(s), ${p.messagesSent} mensagem(ns) enviada(s)${p.streak ? `, sequência de ${p.streak} dia(s)` : ''}.`
-    : '';
+  const goal = Math.max(1, Number(profile.dailyGoal) || 10);
+  const pct = Math.min(100, Math.round((p.today / goal) * 100));
+  $('#goal-text').textContent = `${Math.min(p.today, goal)} de ${goal} falas`;
+  $('#goal-bar').style.width = `${pct}%`;
+  $('#goal').classList.toggle('done', p.today >= goal);
+  $('#goal').setAttribute('aria-label', `Meta de hoje: ${p.today} de ${goal} falas`);
+  $('#goal-hint').textContent =
+    p.today >= goal
+      ? `Meta cumprida hoje! 🎉${p.streak > 1 ? ` Sequência de ${p.streak} dias.` : ''}`
+      : p.today
+        ? `Faltam ${goal - p.today}. ${p.streak > 1 ? `Sequência de ${p.streak} dias — não quebre!` : 'Bora continuar?'}`
+        : p.streak
+          ? `Você praticou ontem. Fale hoje para manter a sequência de ${p.streak} dia${p.streak === 1 ? '' : 's'}.`
+          : 'Ainda nada hoje. Uma conversa curta já conta.';
+
+  $('#quick-hint').textContent = `Toque em um tema e a conversa começa na hora (nível ${levelLabel(settings.level).toLowerCase()}, tutora ${PERSONA_INFO[settings.persona].label}).`;
+  $('#quick-topics').replaceChildren(
+    ...TOPICS.map((t) =>
+      el(
+        'button',
+        { type: 'button', class: 'quick-btn', onclick: () => quickStart(t) },
+        el('span', { class: 'emoji', 'aria-hidden': 'true', text: t.icon }),
+        el('span', { text: t.label }),
+      ),
+    ),
+  );
+  $('#profile-nudge').hidden = Boolean(profile.name || profile.photo);
+  renderAvatars();
+}
+
+function quickStart(t) {
+  const { level } = store.getSettings();
+  const session = store.createSession({ level, topic: { id: t.id, label: t.label, en: t.en } });
+  voice.unlockSpeech();
+  openSession(session.id, { fresh: true });
 }
 
 /* ---------- praticar: configuração ---------- */
@@ -357,9 +486,16 @@ function messageNode(msg) {
     return el('li', { class: `msg practice ${msg.ok ? 'ok' : 'again'}` }, el('p', {}, el('span', { 'aria-hidden': 'true', text: msg.ok ? '✓ ' : '↻ ' }), msg.content));
   }
   if (msg.role === 'user') {
+    const profile = store.getProfile();
+    let avatar = null;
+    if (profile.photo || profile.name) {
+      avatar = el('span', { class: 'avatar avatar-xs', 'aria-hidden': 'true' });
+      fillAvatar(avatar);
+    }
     return el(
       'li',
       { class: `msg user${msg.practice ? ' repeat' : ''}` },
+      avatar,
       el(
         'div',
         { class: 'bubble' },
@@ -479,7 +615,7 @@ async function callTutor({ forceDemo = false } = {}) {
     setPending(true);
     await new Promise((r) => setTimeout(r, 450)); // pequena pausa para soar natural
     const result = isOpening
-      ? { ...demoOpening({ topic: session.topic, level: session.level, persona: settings.persona }), opening: true }
+      ? { ...demoOpening({ topic: session.topic, level: session.level, persona: settings.persona, name: learnerName().split(' ')[0] }), opening: true }
       : demoReply({ text: lastUser.content, topic: session.topic, level: session.level, persona: settings.persona, history: session.messages });
     setPending(false);
     return saveTutorMessage(result);
@@ -499,6 +635,7 @@ async function callTutor({ forceDemo = false } = {}) {
       adultConfirmed: settings.adultConfirmed,
       topic: session.topic?.en || session.topic?.label || 'free conversation',
       messages: history,
+      learnerName: learnerName(),
       accessCode: settings.accessCode,
       signal: app.controller.signal,
     });
@@ -906,6 +1043,181 @@ function renderProgress() {
   );
 }
 
+/* ---------- perfil ---------- */
+
+/** Grupo de opções acessível (role=radio), com setas do teclado. */
+function radioGroup(host, options, current, onPick, { itemClass = '', render } = {}) {
+  host.replaceChildren(
+    ...options.map(([value, label]) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          role: 'radio',
+          class: typeof itemClass === 'function' ? itemClass(value) : itemClass,
+          'aria-checked': String(value === current),
+          tabindex: value === current ? '0' : '-1',
+          'data-value': value,
+          onclick: () => onPick(value),
+        },
+        render ? render(value, label) : label,
+      ),
+    ),
+  );
+  if (!host.querySelector('[tabindex="0"]')) host.firstElementChild?.setAttribute('tabindex', '0');
+  host.onkeydown = (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    const items = [...host.querySelectorAll('[role="radio"]')];
+    const idx = items.indexOf(document.activeElement);
+    const step = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+    const next = items[(idx + step + items.length) % items.length];
+    next.focus();
+    next.click();
+  };
+}
+
+function refocus(hostSel) {
+  $(`${hostSel} [aria-checked="true"]`)?.focus();
+}
+
+function renderProfile() {
+  const profile = store.getProfile();
+  const s = store.getSettings();
+  renderAvatars();
+  const nameInput = $('#profile-name');
+  if (document.activeElement !== nameInput) nameInput.value = profile.name;
+  $('#use-name').checked = s.useName;
+  $('#photo-remove').hidden = !profile.photo;
+  $('#photo-label').textContent = profile.photo ? 'Trocar foto' : 'Escolher foto';
+
+  radioGroup(
+    $('#goal-choices'),
+    [5, 10, 20, 30].map((n) => [n, `${n} por dia`]),
+    Number(profile.dailyGoal),
+    (n) => {
+      store.updateProfile({ dailyGoal: n });
+      renderProfile();
+      refocus('#goal-choices');
+    },
+  );
+  radioGroup(
+    $('#reason-choices'),
+    [['', 'Prefiro não dizer'], ...Object.entries(REASONS)],
+    profile.reason || '',
+    (r) => {
+      store.updateProfile({ reason: r });
+      renderProfile();
+      refocus('#reason-choices');
+    },
+  );
+  const pickAppearance = (patch, host) => {
+    store.updateSettings(patch);
+    applyAppearance();
+    renderProfile();
+    refocus(host);
+  };
+  radioGroup(
+    $('#theme-choices'),
+    [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']],
+    s.theme,
+    (theme) => pickAppearance({ theme }, '#theme-choices'),
+  );
+  radioGroup(
+    $('#accent-choices'),
+    [['verde', 'Verde'], ['azul', 'Azul'], ['roxo', 'Roxo'], ['rosa', 'Rosa'], ['grafite', 'Grafite']],
+    s.accent,
+    (accent) => pickAppearance({ accent }, '#accent-choices'),
+    { itemClass: (v) => `swatch swatch-${v}`, render: (v, label) => [el('i', { 'aria-hidden': 'true' }), el('span', { text: label })] },
+  );
+  radioGroup(
+    $('#size-choices'),
+    [['normal', 'Normal'], ['grande', 'Grande'], ['extra', 'Extra grande']],
+    s.textSize,
+    (textSize) => pickAppearance({ textSize }, '#size-choices'),
+    { itemClass: (v) => `size-${v}` },
+  );
+}
+
+/** Recorta a foto no centro, reduz para 256 px e devolve um JPEG em data URL. */
+function processPhoto(file) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) {
+      reject(new Error('Escolha um arquivo de imagem (JPG, PNG, WebP…).'));
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      reject(new Error('Essa imagem é grande demais (máximo 20 MB).'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Não consegui ler essa imagem.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Esse formato de imagem não abriu neste navegador. Tente uma foto JPG ou PNG.'));
+      img.onload = () => {
+        const size = 256;
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const sx = (img.naturalWidth - side) / 2;
+        const sy = (img.naturalHeight - side) / 2;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function bindProfile() {
+  $('#profile-name').addEventListener('input', (e) => {
+    store.updateProfile({ name: e.target.value.replace(/\s+/g, ' ').slice(0, 40) });
+    renderAvatars();
+  });
+  $('#profile-name').addEventListener('change', (e) => {
+    store.updateProfile({ name: e.target.value.replace(/\s+/g, ' ').trim().slice(0, 40) });
+    renderAvatars();
+    toast('Nome salvo.');
+  });
+  $('#use-name').addEventListener('change', (e) => store.updateSettings({ useName: e.target.checked }));
+  $('#photo-input').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const photo = await processPhoto(file);
+      store.updateProfile({ photo });
+      if (store.lastSaveFailed()) {
+        store.updateProfile({ photo: '' });
+        toast('Não consegui guardar a foto (armazenamento do navegador cheio).');
+        return;
+      }
+      renderProfile();
+      toast('Foto atualizada.');
+    } catch (err) {
+      toast(err.message);
+    }
+  });
+  $('#photo-remove').addEventListener('click', () => {
+    store.updateProfile({ photo: '' });
+    renderProfile();
+    $('#photo-input').focus();
+    toast('Foto removida.');
+  });
+  $('#theme-toggle').addEventListener('click', () => {
+    store.updateSettings({ theme: effectiveTheme() === 'dark' ? 'light' : 'dark' });
+    applyAppearance();
+    if (!$('#view-perfil').hidden) renderProfile();
+  });
+  darkQuery?.addEventListener?.('change', () => applyAppearance());
+}
+
 /* ---------- ajustes ---------- */
 
 function fillVoices() {
@@ -1024,9 +1336,11 @@ document.addEventListener('click', async (e) => {
     route();
     toast('Histórico apagado.');
   }
-  if (action === 'clear-all' && (await confirmAction('Histórico, progresso e todos os ajustes (inclusive a confirmação de idade e o aviso de privacidade) serão apagados deste navegador.', 'Apagar tudo'))) {
+  if (action === 'clear-all' && (await confirmAction('Histórico, progresso, perfil (nome e foto) e todos os ajustes (inclusive a confirmação de idade e o aviso de privacidade) serão apagados deste navegador.', 'Apagar tudo'))) {
     store.clearEverything();
     app.sessionId = null;
+    applyAppearance();
+    renderAvatars();
     renderModeBadge();
     route();
     toast('Todos os dados locais foram apagados.');
@@ -1036,8 +1350,11 @@ document.addEventListener('click', async (e) => {
 /* ---------- inicialização ---------- */
 
 async function init() {
+  applyAppearance();
+  renderAvatars();
   bindPersonaSwitches();
   bindSettings();
+  bindProfile();
   applyInputMode();
   window.addEventListener('hashchange', route);
   renderModeBadge();
