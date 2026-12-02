@@ -30,7 +30,7 @@ const MIME = {
 // Libera a conexão com o Supabase configurado (login e dados da conta), além de *.supabase.co.
 function supabaseOrigin() {
   try {
-    return new URL(process.env.SUPABASE_URL || '').origin;
+    return new URL(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').origin;
   } catch {
     return '';
   }
