@@ -626,3 +626,18 @@ h3.sub:first-of-type { margin-top: 0.25rem; }
   border-radius: 12px; padding: 0.6rem 0.8rem; text-align: left;
 }
 .auth-card .form-error { text-align: left; }
+
+/* Boas-vindas depois de criar a conta */
+.card.welcome {
+  background: linear-gradient(135deg, var(--primary-soft), var(--accent-soft));
+  border-color: transparent;
+}
+.welcome-done {
+  position: sticky;
+  bottom: 0;
+  padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  display: flex;
+  justify-content: center;
+}
+.welcome-done .btn { width: 100%; max-width: 420px; }

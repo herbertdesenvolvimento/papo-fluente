@@ -1094,8 +1094,25 @@ function refocus(hostSel) {
   $(`${hostSel} [aria-checked="true"]`)?.focus();
 }
 
+/** Conta recém-criada que ainda não passou pela personalização inicial. */
+function needsOnboarding() {
+  return auth.enabled() && store.getProfile().onboarded === false;
+}
+
+function finishOnboarding() {
+  store.updateProfile({ onboarded: true });
+  const first = learnerName().split(' ')[0];
+  location.hash = '#/inicio';
+  toast(`Tudo pronto${first ? `, ${first}` : ''}! Escolha um tema e comece a conversar.`);
+}
+
 function renderProfile() {
   renderAccount();
+  const onboarding = needsOnboarding();
+  $('#onboarding-intro').hidden = !onboarding;
+  $('#onboarding-done').hidden = !onboarding;
+  $('#h-perfil').textContent = onboarding ? 'Personalize sua conta' : 'Seu perfil';
+  renderPersonaSwitches();
   const profile = store.getProfile();
   const s = store.getSettings();
   renderAvatars();
@@ -1190,6 +1207,7 @@ function processPhoto(file) {
 }
 
 function bindProfile() {
+  $('#onboarding-finish').addEventListener('click', finishOnboarding);
   $('#profile-name').addEventListener('input', (e) => {
     store.updateProfile({ name: e.target.value.replace(/\s+/g, ' ').slice(0, 40) });
     renderAvatars();
@@ -1432,6 +1450,8 @@ async function startAccount(user) {
   } else if (!remoteFailed) {
     // Conta nova na nuvem: o nome da conta vale mais que o que estava no aparelho.
     if (!store.getProfile().name && user.name) store.updateProfile({ name: user.name });
+    // Primeira vez nesta conta: leva para a personalização (perfil, tutora, aparência).
+    store.updateProfile({ onboarded: false });
     const legacy = store.legacyData();
     if (legacy) {
       store.mergeIn(legacy);
@@ -1459,6 +1479,9 @@ function showApp() {
   renderAvatars();
   applyInputMode();
   renderModeBadge();
+  if (needsOnboarding() && location.hash !== '#/perfil') {
+    history.replaceState(null, '', `${location.pathname}#/perfil`);
+  }
   route();
 }
 
@@ -1508,7 +1531,8 @@ async function enterApp(user) {
   const note = await startAccount(user);
   showApp();
   const first = store.getProfile().name.split(' ')[0];
-  toast(note || `Bem-vindo(a)${first ? `, ${first}` : ''}!`);
+  if (!needsOnboarding()) toast(note || `Bem-vindo(a)${first ? `, ${first}` : ''}!`);
+  else if (note) toast(note);
 }
 
 function bindAuth() {

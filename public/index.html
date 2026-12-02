@@ -279,6 +279,13 @@
         <h1 id="h-perfil">Seu perfil</h1>
         <p class="muted" id="profile-where">Tudo aqui fica só neste aparelho. Não há cadastro.</p>
 
+        <section class="card welcome" aria-labelledby="h-welcome" id="onboarding-intro" hidden>
+          <h2 id="h-welcome">Sua conta foi criada! 🎉</h2>
+          <p>Antes de começar, deixe o Papo Fluente com a sua cara: confira seu nome, escolha uma foto,
+            a personalidade da sua tutora e as cores do app.</p>
+          <p class="hint">Tudo fica salvo na sua conta e pode ser mudado depois, aqui no Perfil.</p>
+        </section>
+
         <section class="card" aria-labelledby="h-conta" id="account-card" hidden>
           <h2 id="h-conta">Sua conta</h2>
           <p>Conectado como <strong id="account-email"></strong></p>
@@ -313,6 +320,12 @@
               <span class="hint block">Com a IA ligada, só o nome vai junto com a conversa — nunca a foto.</span></span></label>
         </section>
 
+        <section class="card" aria-labelledby="h-tutora-perfil">
+          <h2 id="h-tutora-perfil">Sua tutora</h2>
+          <p class="hint">Escolha quem vai conversar com você. Dá para trocar a qualquer momento, até no meio da conversa.</p>
+          <div class="persona-switch" role="radiogroup" aria-labelledby="h-tutora-perfil" data-persona-switch></div>
+        </section>
+
         <section class="card" aria-labelledby="h-meta">
           <h2 id="h-meta">Meta diária</h2>
           <p class="hint">Quantas falas (ou mensagens) você quer praticar por dia? A barra na tela inicial acompanha.</p>
@@ -338,6 +351,10 @@
             <div class="msg user"><div class="bubble"><p lang="en">I went to the beach with my friends.</p></div></div>
           </div>
         </section>
+
+        <div class="welcome-done" id="onboarding-done" hidden>
+          <button type="button" class="btn btn-primary btn-lg" id="onboarding-finish">Pronto, vamos começar!</button>
+        </div>
       </section>
 
       <!-- AJUSTES -->
