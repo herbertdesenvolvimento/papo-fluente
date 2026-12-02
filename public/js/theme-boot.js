@@ -1,8 +1,9 @@
 // Aplica tema, cor e tamanho de letra antes da página aparecer (evita "piscar").
-// Script clássico e pequeno: roda antes do app.
+// Script clássico e pequeno: roda antes do app. Usa os dados da conta ativa.
 (function () {
   try {
-    var raw = localStorage.getItem('papo-fluente:v1');
+    var key = localStorage.getItem('papo-fluente:active') || 'papo-fluente:v1';
+    var raw = localStorage.getItem(key);
     var s = raw ? JSON.parse(raw).settings || {} : {};
     var root = document.documentElement;
     if (s.theme === 'light' || s.theme === 'dark') root.setAttribute('data-theme', s.theme);

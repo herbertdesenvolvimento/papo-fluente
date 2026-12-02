@@ -20,14 +20,23 @@ export async function fetchServerConfig() {
       providerHost: typeof data.providerHost === 'string' ? data.providerHost : null,
       model: typeof data.model === 'string' ? data.model : null,
       accessCodeRequired: Boolean(data.accessCodeRequired),
+      auth:
+        data.auth && typeof data.auth.url === 'string' && typeof data.auth.anonKey === 'string'
+          ? {
+              url: data.auth.url,
+              anonKey: data.auth.anonKey,
+              providers: Array.isArray(data.auth.providers) ? data.auth.providers : ['email'],
+              canDeleteAccount: Boolean(data.auth.canDeleteAccount),
+            }
+          : null,
       reachable: true,
     };
   } catch {
-    return { mode: 'demo', providerHost: null, model: null, accessCodeRequired: false, reachable: false };
+    return { mode: 'demo', providerHost: null, model: null, accessCodeRequired: false, auth: null, reachable: false };
   }
 }
 
-export async function sendToTutor({ level, persona, adultConfirmed, topic, messages, learnerName, accessCode, signal }) {
+export async function sendToTutor({ level, persona, adultConfirmed, topic, messages, learnerName, accessCode, authToken, signal }) {
   let res;
   try {
     res = await fetch('/api/chat', {
@@ -36,6 +45,7 @@ export async function sendToTutor({ level, persona, adultConfirmed, topic, messa
         'Content-Type': 'application/json',
         Accept: 'application/json',
         ...(accessCode ? { 'X-Access-Code': accessCode } : {}),
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
       },
       body: JSON.stringify({ level, persona, adultConfirmed, topic, messages, ...(learnerName ? { learnerName } : {}) }),
       signal,

@@ -12,7 +12,7 @@ const PUBLIC_DIR = resolve(ROOT, 'public');
 const MAX_BODY = 64 * 1024;
 
 loadDotEnv(join(ROOT, '.env'));
-const { handleChat, handleConfig } = await import('./lib/handlers.js');
+const { handleChat, handleConfig, handleDeleteAccount } = await import('./lib/handlers.js');
 const { publicConfig } = await import('./lib/config.js');
 
 const MIME = {
@@ -27,13 +27,23 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
+// Libera a conexão com o Supabase configurado (login e dados da conta), além de *.supabase.co.
+function supabaseOrigin() {
+  try {
+    return new URL(process.env.SUPABASE_URL || '').origin;
+  } catch {
+    return '';
+  }
+}
+const CONNECT_SRC = ["'self'", 'https://*.supabase.co', supabaseOrigin()].filter((v, i, a) => v && a.indexOf(v) === i).join(' ');
+
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
   'Content-Security-Policy':
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src ${CONNECT_SRC}; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
 };
 
 function loadDotEnv(path) {
@@ -128,6 +138,11 @@ const server = createServer(async (req, res) => {
         return send(res, 400, { error: { code: 'invalid_json', message: 'JSON inválido.' } });
       }
       const r = await handleChat({ body, headers: req.headers, ip: clientIp(req) });
+      return send(res, r.status, r.body, r.headers);
+    }
+    if (url.pathname === '/api/account') {
+      if (req.method !== 'DELETE') return send(res, 405, { error: { code: 'method', message: 'Use DELETE.' } });
+      const r = await handleDeleteAccount({ headers: req.headers });
       return send(res, r.status, r.body, r.headers);
     }
     if (url.pathname.startsWith('/api/')) {

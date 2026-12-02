@@ -1,6 +1,12 @@
-// Tudo o que a pessoa faz fica no localStorage deste navegador.
+// Dados da pessoa: perfil, ajustes, conversas e progresso.
+// Sem login, ficam só no localStorage deste navegador. Com login, cada conta
+// tem sua própria cópia local (chave separada) e o app sincroniza com a nuvem.
 
-const KEY = 'papo-fluente:v1';
+const LEGACY_KEY = 'papo-fluente:v1';
+const ACTIVE_KEY = 'papo-fluente:active'; // lido pelo theme-boot.js
+const MAX_SYNCED_SESSIONS = 80; // limite enviado para a nuvem (tamanho do banco gratuito)
+let KEY = LEGACY_KEY;
+let onChange = null;
 
 const DEFAULT_SETTINGS = {
   level: 'iniciante',
@@ -36,30 +42,116 @@ function emptyState() {
 
 let state = load();
 
-function load() {
+function normalize(parsed) {
+  return {
+    version: 1,
+    savedAt: typeof parsed?.savedAt === 'string' ? parsed.savedAt : '',
+    settings: { ...DEFAULT_SETTINGS, ...(parsed?.settings || {}) },
+    profile: { ...DEFAULT_PROFILE, ...(parsed?.profile || {}) },
+    sessions: Array.isArray(parsed?.sessions) ? parsed.sessions : [],
+  };
+}
+
+function load(key = KEY) {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return emptyState();
-    const parsed = JSON.parse(raw);
-    return {
-      version: 1,
-      settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
-      profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
-      sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
-    };
+    return normalize(JSON.parse(raw));
   } catch {
     return emptyState();
   }
 }
 
 let saveError = null;
-function save() {
+function save({ silent = false } = {}) {
+  if (!silent) state.savedAt = new Date().toISOString();
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     saveError = null;
   } catch (err) {
     saveError = err;
   }
+  if (!silent && onChange) onChange();
+}
+
+/* ---------- contas ---------- */
+
+/** Passa a usar a cópia local da conta indicada (ou a do navegador, sem login). */
+export function useAccount(userId) {
+  KEY = userId ? `${LEGACY_KEY}:u:${userId}` : LEGACY_KEY;
+  state = load();
+  try {
+    localStorage.setItem(ACTIVE_KEY, KEY);
+  } catch {
+    /* ignora */
+  }
+}
+
+/** Dados de antes do login (deste navegador), se houver conversas ou perfil. */
+export function legacyData() {
+  const legacy = load(LEGACY_KEY);
+  const has = legacy.sessions.length || legacy.profile.name || legacy.profile.photo;
+  return has ? legacy : null;
+}
+
+export function forgetLegacyData() {
+  try {
+    localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    /* ignora */
+  }
+}
+
+/** Apaga a cópia local da conta atual (ao sair num aparelho compartilhado). */
+export function forgetLocalCopy() {
+  try {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(ACTIVE_KEY);
+  } catch {
+    /* ignora */
+  }
+  KEY = LEGACY_KEY;
+  state = emptyState();
+}
+
+export function setOnChange(fn) {
+  onChange = fn;
+}
+
+export function savedAt() {
+  return state.savedAt || '';
+}
+
+/** O que vai para a nuvem: tudo, menos o código de acesso do servidor. */
+export function snapshot() {
+  const { accessCode, ...settings } = state.settings;
+  return {
+    version: 1,
+    savedAt: state.savedAt || new Date().toISOString(),
+    settings,
+    profile: state.profile,
+    sessions: state.sessions.slice(0, MAX_SYNCED_SESSIONS),
+  };
+}
+
+/** Troca os dados locais pelos que vieram da nuvem (mantém o código de acesso local). */
+export function applyRemote(data) {
+  const accessCode = state.settings.accessCode;
+  state = normalize(data);
+  state.settings.accessCode = accessCode || '';
+  save({ silent: true });
+}
+
+/** Leva para uma conta nova os dados de antes do login (ajustes, perfil e conversas). */
+export function mergeIn(other) {
+  state.settings = { ...other.settings, accessCode: other.settings.accessCode || state.settings.accessCode };
+  const ids = new Set(state.sessions.map((s) => s.id));
+  const extra = other.sessions.filter((s) => !ids.has(s.id));
+  state.sessions = [...state.sessions, ...extra].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 200);
+  if (!state.profile.name && other.profile.name) state.profile.name = other.profile.name;
+  if (!state.profile.photo && other.profile.photo) state.profile.photo = other.profile.photo;
+  if (!state.profile.reason && other.profile.reason) state.profile.reason = other.profile.reason;
+  save();
 }
 
 export function lastSaveFailed() {
@@ -145,6 +237,8 @@ export function clearEverything() {
     /* ignora */
   }
   state = emptyState();
+  // Com login, grava o estado vazio para apagar também a cópia na nuvem.
+  if (KEY !== LEGACY_KEY) save();
 }
 
 export function exportData() {

@@ -5,7 +5,9 @@ App web de código aberto para treinar **conversação** em inglês com uma tuto
 - Interface em português brasileiro, responsiva (celular, tablet e computador) e instalável como PWA.
 - Tutora **Gentil** (padrão) ou **Desbocada** (opcional, 18+).
 - Funciona **sem chave de IA** em modo demonstração local.
-- Sem cadastro, sem pagamentos, sem rastreadores. O histórico fica no seu navegador.
+- **Login opcional** (Google, Microsoft ou e-mail + senha, via Supabase gratuito): cada pessoa tem o próprio perfil, foto, personalização, conversas e progresso, iguais em qualquer aparelho. Sem login configurado, tudo fica só no navegador.
+- Perfil com nome e foto, meta diária, tema claro/escuro, cores e tamanho do texto.
+- Sem pagamentos e sem rastreadores.
 
 ## Sumário
 
@@ -13,12 +15,13 @@ App web de código aberto para treinar **conversação** em inglês com uma tuto
 2. [Publicar on-line de graça](#publicar-on-line-de-graça)
 3. [O que funciona sem chave de IA](#o-que-funciona-sem-chave-de-ia)
 4. [Configurar um provedor de IA](#configurar-um-provedor-de-ia)
-5. [As duas personalidades](#as-duas-personalidades)
-6. [Conversa por voz](#conversa-por-voz)
-7. [Privacidade e segurança](#privacidade-e-segurança)
-8. [Estrutura do projeto](#estrutura-do-projeto)
-9. [Limitações conhecidas](#limitações-conhecidas)
-10. [Decisões tomadas](#decisões-tomadas)
+5. [Login e dados por conta](#login-e-dados-por-conta)
+6. [As duas personalidades](#as-duas-personalidades)
+7. [Conversa por voz](#conversa-por-voz)
+8. [Privacidade e segurança](#privacidade-e-segurança)
+9. [Estrutura do projeto](#estrutura-do-projeto)
+10. [Limitações conhecidas](#limitações-conhecidas)
+11. [Decisões tomadas](#decisões-tomadas)
 
 ## Rodar localmente
 
@@ -120,6 +123,23 @@ Para trocar de provedor basta mudar as variáveis. Para um provedor com formato 
 
 Erros de rede, tempo esgotado, limite do provedor e respostas fora do formato aparecem no chat com mensagem clara e botão **Tentar de novo**; a conversa já exibida não se perde. Também há o botão **Responder em modo demonstração**.
 
+## Login e dados por conta
+
+Com o Supabase configurado, o app abre numa tela de login e cada conta guarda seus próprios dados (perfil, foto, ajustes, conversas e progresso). Sem ele, o app funciona como antes, com tudo no navegador.
+
+1. Crie um projeto gratuito em [supabase.com](https://supabase.com).
+2. Em **SQL Editor → New query**, cole o conteúdo de `supabase/schema.sql` e clique em **Run**. Isso cria a tabela `user_data` com regras (RLS) para cada pessoa só ver os próprios dados.
+3. Em **Authentication → URL Configuration**, coloque o endereço do app em **Site URL** (ex.: `https://seu-app.vercel.app`) e também em **Redirect URLs**.
+4. Em **Authentication → Sign In / Providers**:
+   - **Email**: já vem ligado. Com "Confirm email" ligado, a pessoa recebe um link para confirmar a conta (o e-mail gratuito do Supabase tem limite baixo por hora; para muitos cadastros, configure um SMTP próprio).
+   - **Google**: crie um "ID do cliente OAuth" (tipo *Aplicativo da Web*) no [Google Cloud Console](https://console.cloud.google.com/apis/credentials), com a URL de callback que o Supabase mostra, e cole o Client ID e o Secret no Supabase.
+   - **Azure (Microsoft)**: registre um app em [portal.azure.com](https://portal.azure.com) → *Registros de aplicativo*, com a URL de callback do Supabase, contas pessoais e corporativas, crie um segredo e cole no Supabase.
+5. Na hospedagem (Vercel → Settings → Environment Variables), defina `SUPABASE_URL` e `SUPABASE_ANON_KEY` (em **Project Settings → API**). Para permitir que a pessoa apague a própria conta, defina também `SUPABASE_SERVICE_ROLE_KEY` (secreta). Use `AUTH_PROVIDERS` para escolher os botões (`google,azure,email`). Publique de novo.
+
+Como funciona: o navegador fala direto com o Supabase para entrar e para salvar os dados (a chave *anon* é pública; quem protege os dados são as regras do banco). O app guarda uma cópia local por conta, envia as mudanças para a nuvem alguns segundos depois e, ao entrar em outro aparelho, baixa a versão mais recente. Sem internet, continua funcionando com a cópia local e sincroniza quando a conexão volta. Na primeira entrada, conversas que já estavam no aparelho (de antes do login) passam para a conta. Ao sair, a cópia local daquela conta é apagada do aparelho. O servidor confere o login antes de cada mensagem para a IA, e o limite de mensagens passa a valer por conta.
+
+Login com Apple e por telefone não estão incluídos: a Apple exige o programa pago de desenvolvedor (US$ 99/ano) e o login por telefone exige um serviço de SMS pago.
+
 ## As duas personalidades
 
 As instruções ficam em arquivos próprios, fáceis de revisar:
@@ -155,8 +175,9 @@ Compatibilidade: o reconhecimento de fala funciona no **Chrome** (Android e comp
 
 ## Privacidade e segurança
 
-- Conversas, progresso e ajustes ficam no `localStorage` do navegador. **Ajustes → Seus dados** permite exportar em JSON e apagar o histórico ou tudo.
-- Não há cadastro, analytics, rastreadores nem fontes ou scripts de terceiros.
+- Sem login configurado, conversas, progresso e ajustes ficam no `localStorage` do navegador. Com login, ficam na conta da pessoa (banco Supabase do app, protegido por regras por usuário) e numa cópia local. **Ajustes → Seus dados** permite exportar em JSON e apagar o histórico ou tudo; **Perfil → Sua conta** permite sair e apagar a conta.
+- A foto de perfil é reduzida para 256 px e nunca é enviada para a IA. Só o primeiro nome pode ir para a IA, se a pessoa permitir.
+- Não há analytics, rastreadores nem fontes ou scripts de terceiros. O login com Google/Microsoft acontece nas páginas deles.
 - Antes da primeira mensagem para a IA aparece um aviso de que o texto será processado pelo provedor configurado. No modo demonstração nada sai do navegador.
 - A chave da IA só existe no servidor. Os logs registram método, rota, status e tempo, nunca a chave nem o conteúdo das conversas.
 - O servidor valida tudo o que chega (nível, tutora, tema, papéis e tamanho das mensagens, tamanho do corpo), limita mensagens por IP, confere a origem da requisição, aceita um código de acesso opcional e envia cabeçalhos de segurança (CSP restritiva, `nosniff`, `frame-ancestors 'none'`).
@@ -166,17 +187,20 @@ Compatibilidade: o reconhecimento de fala funciona no **Chrome** (Android e comp
 
 ```
 server.js                 servidor Node sem dependências (site + API)
-api/chat.js, api/config.js  as mesmas rotas como funções serverless (Vercel)
+api/chat.js, api/config.js, api/account.js  as mesmas rotas como funções serverless (Vercel)
 lib/handlers.js           regras das rotas: origem, código de acesso, limite, erros
 lib/tutor.js              validação, montagem das instruções e leitura da resposta
 lib/providers/            integração com provedores de IA (trocável)
-lib/rate-limit.js         limite simples por IP
+lib/rate-limit.js         limite simples por IP ou por conta
+lib/auth.js               confere o login no Supabase e apaga contas
+supabase/schema.sql       tabela e regras de acesso dos dados por conta
 lib/config.js             leitura das variáveis de ambiente
 personas/                 regras comuns e estilo de cada tutora
 public/index.html         interface
 public/js/app.js          telas, chat, ajustes e progresso
 public/js/demo.js         modo demonstração local
-public/js/storage.js      histórico local e cálculo do progresso
+public/js/storage.js      dados locais (um por conta) e cálculo do progresso
+public/js/auth.js         login e sincronização com o Supabase (sem bibliotecas)
 public/js/voice.js        reconhecimento de fala e fala da tutora (fila pt-BR/en-US)
 public/js/practice.js     avaliação da repetição e falas de incentivo de cada tutora
 public/sw.js, manifest.webmanifest, icons/   PWA
@@ -190,7 +214,7 @@ vercel.json, render.yaml  configuração de hospedagem
 - O modo demonstração reconhece só um conjunto limitado de erros e não entende o sentido das frases; serve para conhecer o app, não substitui a IA.
 - A qualidade das correções depende do modelo configurado. Modelos pequenos podem errar ou fugir do formato (o app então mostra a resposta sem o bloco de correções).
 - O limite por IP é em memória: em hospedagens serverless vale por instância e é aproximado. Para algo rígido, use um armazenamento externo (ex.: Redis).
-- O histórico fica só no aparelho e no navegador em que foi criado; limpar os dados do navegador apaga tudo. Exporte de vez em quando.
+- Sem login, o histórico fica só no aparelho em que foi criado; limpar os dados do navegador apaga tudo. Com login, a nuvem guarda as 80 conversas mais recentes (até ~4 MB por conta). Se a mesma conta for usada em dois aparelhos ao mesmo tempo, vale a versão salva por último.
 - O código de acesso é um controle simples compartilhado, não um sistema de contas.
 - A confirmação de idade é autodeclarada.
 - Planos gratuitos de hospedagem e de IA têm limites e podem mudar as regras a qualquer momento.

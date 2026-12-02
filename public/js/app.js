@@ -4,6 +4,7 @@ import { fetchServerConfig, sendToTutor, ApiError } from './api.js';
 import { demoOpening, demoReply } from './demo.js';
 import * as voice from './voice.js';
 import { isGoodRepeat, practiceLine } from './practice.js';
+import * as auth from './auth.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -602,7 +603,7 @@ function saveTutorMessage(result) {
 }
 
 /** Pede a próxima fala da tutora. Devolve a mensagem salva ou null em caso de erro. */
-async function callTutor({ forceDemo = false } = {}) {
+async function callTutor({ forceDemo = false, authRetry = false } = {}) {
   const session = store.getSession(app.sessionId);
   if (!session) return null;
   const settings = store.getSettings();
@@ -637,6 +638,7 @@ async function callTutor({ forceDemo = false } = {}) {
       messages: history,
       learnerName: learnerName(),
       accessCode: settings.accessCode,
+      authToken: auth.enabled() ? await auth.accessToken({ forceRefresh: authRetry }) : '',
       signal: app.controller.signal,
     });
     return saveTutorMessage({ ...result, opening: isOpening });
@@ -644,6 +646,17 @@ async function callTutor({ forceDemo = false } = {}) {
     if (err?.code === 'aborted') return null;
     const message = err instanceof ApiError ? err.message : 'Algo deu errado. Tente de novo.';
     app.lastError = err;
+    if (err?.code === 'auth_required') {
+      if (!authRetry) {
+        app.controller = null;
+        return callTutor({ authRetry: true });
+      }
+      // Sessão vencida: volta ao login sem apagar a cópia local (ela sobe na próxima entrada).
+      stopTalk();
+      auth.forgetSession();
+      showAuthScreen({ info: 'Sua sessão expirou. Entre de novo para continuar — sua conversa ficou salva.' });
+      return null;
+    }
     if (err?.code === 'access_code') {
       showError(`${message} Vá em Ajustes → Inteligência artificial.`);
     } else if (err?.code === 'ai_not_configured') {
@@ -1082,6 +1095,7 @@ function refocus(hostSel) {
 }
 
 function renderProfile() {
+  renderAccount();
   const profile = store.getProfile();
   const s = store.getSettings();
   renderAvatars();
@@ -1231,6 +1245,7 @@ function fillVoices() {
 }
 
 function renderSettings() {
+  renderAccount();
   const s = store.getSettings();
   renderPersonaSwitches();
   $('#revoke-adult').hidden = !s.adultConfirmed;
@@ -1347,25 +1362,358 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-/* ---------- inicialização ---------- */
+/* ---------- conta: sincronização com a nuvem ---------- */
 
-async function init() {
+const cloud = { timer: null, retryTimer: null, pending: false, inFlight: null, failed: false, lastOk: null };
+
+function scheduleSync() {
+  if (!auth.currentUser()) return;
+  cloud.pending = true;
+  renderSyncStatus();
+  clearTimeout(cloud.timer);
+  cloud.timer = setTimeout(flushSync, 1500);
+}
+
+/** Envia os dados para a conta. Devolve true se está tudo salvo na nuvem. */
+async function flushSync() {
+  clearTimeout(cloud.timer);
+  if (!auth.currentUser()) return true;
+  if (cloud.inFlight) await cloud.inFlight;
+  if (!cloud.pending) return !cloud.failed;
+  cloud.pending = false;
+  cloud.inFlight = auth
+    .saveRemoteData(store.snapshot())
+    .then(() => {
+      cloud.failed = false;
+      cloud.lastOk = new Date();
+      return true;
+    })
+    .catch(() => {
+      cloud.pending = true;
+      cloud.failed = true;
+      clearTimeout(cloud.retryTimer);
+      cloud.retryTimer = setTimeout(flushSync, 30000);
+      return false;
+    })
+    .finally(() => {
+      cloud.inFlight = null;
+      renderSyncStatus();
+    });
+  return cloud.inFlight;
+}
+
+function renderSyncStatus() {
+  const node = $('#sync-status');
+  if (!node || !auth.currentUser()) return;
+  if (cloud.failed) node.textContent = 'Sem conexão com a nuvem agora: está tudo guardado neste aparelho e será enviado quando a internet voltar.';
+  else if (cloud.pending || cloud.inFlight) node.textContent = 'Salvando na sua conta…';
+  else node.textContent = 'Tudo salvo na sua conta. Entre em outro aparelho e seus dados estarão lá.';
+}
+
+window.addEventListener('online', () => flushSync());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushSync();
+});
+
+/** Abre os dados da conta: baixa da nuvem, ou leva para a conta o que já existia neste aparelho. */
+async function startAccount(user) {
+  store.useAccount(user.id);
+  let remote = null;
+  let remoteFailed = false;
+  try {
+    remote = await auth.loadRemoteData();
+  } catch {
+    remoteFailed = true;
+  }
+  let note = '';
+  if (remote) {
+    if (!store.savedAt() || String(remote.savedAt || '') >= store.savedAt()) store.applyRemote(remote);
+    else scheduleSync(); // este aparelho tem mudanças mais novas
+  } else if (!remoteFailed) {
+    // Conta nova na nuvem: o nome da conta vale mais que o que estava no aparelho.
+    if (!store.getProfile().name && user.name) store.updateProfile({ name: user.name });
+    const legacy = store.legacyData();
+    if (legacy) {
+      store.mergeIn(legacy);
+      store.forgetLegacyData();
+      note = 'As conversas que já estavam neste aparelho agora fazem parte da sua conta.';
+    }
+    scheduleSync();
+  } else {
+    note = 'Sem conexão com a nuvem: usando a cópia deste aparelho.';
+  }
+  return note;
+}
+
+/* ---------- tela de login ---------- */
+
+let authMode = 'login'; // 'login' | 'signup'
+
+function showApp() {
+  $('#boot').hidden = true;
+  $('#auth-screen').hidden = true;
+  $('#app-header').hidden = false;
+  $('#main').hidden = false;
+  app.ready = true;
   applyAppearance();
   renderAvatars();
+  applyInputMode();
+  renderModeBadge();
+  route();
+}
+
+function showAuthScreen({ error = '', info = '', recovery = false } = {}) {
+  app.ready = false;
+  $('#boot').hidden = true;
+  $('#app-header').hidden = true;
+  $('#main').hidden = true;
+  $('#auth-screen').hidden = false;
+  applyAppearance();
+  document.title = 'Entrar · Papo Fluente';
+  const list = auth.providers();
+  for (const btn of $$('[data-provider]')) btn.hidden = !list.includes(btn.dataset.provider);
+  $('#auth-email-block').hidden = !list.includes('email');
+  $('#auth-divider').hidden = !list.some((p) => p !== 'email');
+  $('#auth-main').hidden = recovery;
+  $('#reset-form').hidden = !recovery;
+  $('#auth-error').textContent = error;
+  $('#auth-info').textContent = info;
+  authBusy(false);
+  $('#h-auth').focus();
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const signup = mode === 'signup';
+  $('#tab-login').setAttribute('aria-selected', String(!signup));
+  $('#tab-signup').setAttribute('aria-selected', String(signup));
+  $('#signup-name-field').hidden = !signup;
+  $('#auth-password-hint').hidden = !signup;
+  $('#auth-password').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
+  $('#auth-submit').textContent = signup ? 'Criar conta' : 'Entrar';
+  $('#forgot-btn').hidden = signup;
+}
+
+function authBusy(on, label) {
+  for (const b of $$('#auth-screen button')) b.disabled = on;
+  if (on && label) $('#auth-submit').textContent = label;
+  if (!on) setAuthMode(authMode);
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+async function enterApp(user) {
+  $('#boot').hidden = false;
+  $('#auth-screen').hidden = true;
+  const note = await startAccount(user);
+  showApp();
+  const first = store.getProfile().name.split(' ')[0];
+  toast(note || `Bem-vindo(a)${first ? `, ${first}` : ''}!`);
+}
+
+function bindAuth() {
+  $('#tab-login').addEventListener('click', () => setAuthMode('login'));
+  $('#tab-signup').addEventListener('click', () => setAuthMode('signup'));
+  for (const btn of $$('[data-provider]')) {
+    btn.addEventListener('click', () => {
+      authBusy(true);
+      $('#auth-info').textContent = 'Abrindo a página de login…';
+      auth.signInWithProvider(btn.dataset.provider);
+    });
+  }
+
+  $('#auth-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#auth-email').value.trim();
+    const password = $('#auth-password').value;
+    const name = $('#auth-name').value.replace(/\s+/g, ' ').trim();
+    $('#auth-error').textContent = '';
+    $('#auth-info').textContent = '';
+    if (!EMAIL_RE.test(email)) {
+      $('#auth-error').textContent = 'Digite um e-mail válido.';
+      $('#auth-email').focus();
+      return;
+    }
+    if (password.length < 8) {
+      $('#auth-error').textContent = 'A senha precisa ter pelo menos 8 caracteres.';
+      $('#auth-password').focus();
+      return;
+    }
+    authBusy(true, 'Aguarde…');
+    try {
+      const session = authMode === 'signup' ? await auth.signUp(email, password, name) : await auth.signIn(email, password);
+      $('#auth-password').value = '';
+      if (!session) {
+        authBusy(false);
+        setAuthMode('login');
+        $('#auth-info').textContent = `Quase lá! Enviamos um link de confirmação para ${email}. Abra o e-mail (veja também o spam), toque no link e você entra direto.`;
+        return;
+      }
+      await enterApp(session.user);
+    } catch (err) {
+      authBusy(false);
+      $('#auth-error').textContent = err.message || 'Não deu certo. Tente de novo.';
+    }
+  });
+
+  $('#forgot-btn').addEventListener('click', async () => {
+    const email = $('#auth-email').value.trim();
+    $('#auth-error').textContent = '';
+    $('#auth-info').textContent = '';
+    if (!EMAIL_RE.test(email)) {
+      $('#auth-error').textContent = 'Digite seu e-mail no campo acima e toque de novo em "Esqueci minha senha".';
+      $('#auth-email').focus();
+      return;
+    }
+    authBusy(true);
+    try {
+      await auth.sendPasswordReset(email);
+      $('#auth-info').textContent = `Se existir uma conta com ${email}, enviamos um link para criar uma nova senha.`;
+    } catch (err) {
+      $('#auth-error').textContent = err.message;
+    } finally {
+      authBusy(false);
+    }
+  });
+
+  $('#reset-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pw = $('#new-password').value;
+    $('#auth-error').textContent = '';
+    if (pw.length < 8) {
+      $('#auth-error').textContent = 'A senha precisa ter pelo menos 8 caracteres.';
+      return;
+    }
+    authBusy(true);
+    try {
+      await auth.updatePassword(pw);
+      $('#new-password').value = '';
+      await enterApp(auth.currentUser());
+      toast('Senha alterada.');
+    } catch (err) {
+      authBusy(false);
+      $('#auth-error').textContent = err.message;
+    }
+  });
+
+  $('#signout-btn').addEventListener('click', async () => {
+    const saved = await flushSync();
+    if (
+      !saved &&
+      !(await confirmAction(
+        'Ainda não consegui salvar suas últimas mudanças na sua conta (parece que está sem internet). Se sair agora, elas se perdem. Sair mesmo assim?',
+        'Sair mesmo assim',
+      ))
+    ) {
+      return;
+    }
+    auth.signOut();
+    leaveAccount('Você saiu da conta. Seus dados continuam salvos nela.');
+  });
+
+  $('#delete-account-btn').addEventListener('click', async () => {
+    const ok = await confirmAction(
+      'Sua conta e todos os dados dela (perfil, foto, conversas e progresso) serão apagados para sempre, em todos os aparelhos. Não dá para desfazer. Se quiser guardar algo, exporte antes em Ajustes.',
+      'Apagar conta',
+    );
+    if (!ok) return;
+    try {
+      await auth.deleteAccount();
+      leaveAccount('Sua conta e seus dados foram apagados.');
+    } catch (err) {
+      toast(err.message);
+    }
+  });
+}
+
+function leaveAccount(info) {
+  stopTalk();
+  app.controller?.abort();
+  app.sessionId = null;
+  clearTimeout(cloud.timer);
+  clearTimeout(cloud.retryTimer);
+  Object.assign(cloud, { pending: false, failed: false, inFlight: null, lastOk: null });
+  store.forgetLocalCopy();
+  history.replaceState(null, '', `${location.pathname}#/inicio`);
+  showAuthScreen({ info });
+}
+
+function renderAccount() {
+  const user = auth.enabled() ? auth.currentUser() : null;
+  $('#account-card').hidden = !user;
+  $('#profile-where').textContent = user
+    ? 'Fica salvo na sua conta: aparece igual em qualquer aparelho em que você entrar.'
+    : 'Tudo aqui fica só neste aparelho.';
+  $('#data-where').textContent = user
+    ? 'Perfil, ajustes, conversas e progresso ficam salvos na sua conta (no banco de dados deste app) e numa cópia neste aparelho. Não usamos rastreadores nem analytics.'
+    : 'Conversas, progresso e ajustes ficam só no armazenamento local deste navegador. Não usamos rastreadores nem analytics.';
+  if (!user) return;
+  $('#account-email').textContent = user.email || 'sua conta';
+  $('#delete-account-btn').hidden = !auth.canDeleteAccount();
+  renderSyncStatus();
+}
+
+/* ---------- inicialização ---------- */
+
+const AUTH_CFG_KEY = 'papo-fluente:auth-config';
+
+function cachedAuthConfig() {
+  try {
+    return JSON.parse(localStorage.getItem(AUTH_CFG_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+function cacheAuthConfig(cfg) {
+  try {
+    if (cfg) localStorage.setItem(AUTH_CFG_KEY, JSON.stringify(cfg));
+    else localStorage.removeItem(AUTH_CFG_KEY);
+  } catch {
+    /* ignora */
+  }
+}
+
+async function init() {
   bindPersonaSwitches();
   bindSettings();
   bindProfile();
-  applyInputMode();
-  window.addEventListener('hashchange', route);
-  renderModeBadge();
-  route();
+  bindAuth();
+  window.addEventListener('hashchange', () => {
+    if (app.ready) route();
+  });
+
   app.server = await fetchServerConfig();
-  renderModeBadge();
-  if (!$('#view-ajustes').hidden) renderSettings();
+  // Offline: lembra que este app usa login, para abrir a conta salva no aparelho.
+  if (app.server.reachable) cacheAuthConfig(app.server.auth);
+  const authCfg = app.server.reachable ? app.server.auth : cachedAuthConfig();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
+
+  if (!authCfg) {
+    store.useAccount(null);
+    showApp();
+    return;
+  }
+
+  auth.configure(authCfg);
+  store.setOnChange(scheduleSync);
+  const back = await auth.consumeRedirect();
+  const session = await auth.getSession();
+  if (!session) {
+    showAuthScreen({ error: back.error || '' });
+    return;
+  }
+  if (back.type === 'recovery') {
+    showAuthScreen({ recovery: true, info: 'Crie sua nova senha.' });
+    return;
+  }
+  const note = await startAccount(session.user);
+  showApp();
+  if (back.type === 'signup') toast('E-mail confirmado. Bem-vindo(a)!');
+  else if (note) toast(note);
 }
 
 init();

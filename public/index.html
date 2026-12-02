@@ -17,7 +17,71 @@
   <body>
     <a class="skip-link" href="#main">Pular para o conteúdo</a>
 
-    <header class="topbar">
+    <p id="boot" class="boot" role="status">Carregando…</p>
+
+    <!-- LOGIN -->
+    <section id="auth-screen" class="auth" aria-labelledby="h-auth" hidden>
+      <div class="auth-card">
+        <img src="/icons/icon.svg" alt="" width="56" height="56" />
+        <h1 id="h-auth" tabindex="-1">Entre no Papo Fluente</h1>
+        <p class="muted" id="auth-sub">Seu progresso, perfil, foto e personalização ficam salvos na sua conta — em qualquer celular ou computador.</p>
+
+        <p id="auth-error" class="form-error" role="alert"></p>
+        <p id="auth-info" class="auth-info" role="status"></p>
+
+        <div id="auth-main">
+          <div class="auth-providers" id="auth-providers">
+            <button type="button" class="btn btn-ghost btn-lg provider" data-provider="google" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9Z"/></svg>
+              Continuar com Google
+            </button>
+            <button type="button" class="btn btn-ghost btn-lg provider" data-provider="azure" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#F25022" d="M1 1h10.5v10.5H1z"/><path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z"/><path fill="#00A4EF" d="M1 12.5h10.5V23H1z"/><path fill="#FFB900" d="M12.5 12.5H23V23H12.5z"/></svg>
+              Continuar com Microsoft
+            </button>
+          </div>
+
+          <div id="auth-email-block" hidden>
+            <p class="auth-divider" id="auth-divider"><span>ou com e-mail e senha</span></p>
+            <div class="seg auth-tabs" role="tablist" aria-label="Entrar ou criar conta">
+              <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="auth-form">Entrar</button>
+              <button type="button" role="tab" id="tab-signup" aria-selected="false" aria-controls="auth-form">Criar conta</button>
+            </div>
+            <form id="auth-form" class="auth-form" role="tabpanel" novalidate>
+              <div class="field" id="signup-name-field" hidden>
+                <label for="auth-name">Seu nome ou apelido</label>
+                <input id="auth-name" type="text" maxlength="40" autocomplete="given-name" />
+              </div>
+              <div class="field">
+                <label for="auth-email">E-mail</label>
+                <input id="auth-email" type="email" autocomplete="email" inputmode="email" required maxlength="200" />
+              </div>
+              <div class="field">
+                <label for="auth-password">Senha</label>
+                <input id="auth-password" type="password" autocomplete="current-password" required minlength="8" maxlength="72" aria-describedby="auth-password-hint" />
+                <p class="hint" id="auth-password-hint" hidden>Pelo menos 8 caracteres.</p>
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg" id="auth-submit">Entrar</button>
+              <button type="button" class="link-btn" id="forgot-btn">Esqueci minha senha</button>
+            </form>
+          </div>
+        </div>
+
+        <form id="reset-form" class="auth-form" novalidate hidden>
+          <h2>Criar nova senha</h2>
+          <div class="field">
+            <label for="new-password">Nova senha</label>
+            <input id="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required />
+            <p class="hint">Pelo menos 8 caracteres.</p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg">Salvar nova senha</button>
+        </form>
+
+        <p class="hint small">Sem anúncios e sem rastreadores. Você pode apagar sua conta e seus dados quando quiser.</p>
+      </div>
+    </section>
+
+    <header class="topbar" id="app-header" hidden>
       <a class="brand" href="#/inicio" aria-label="Papo Fluente, início">
         <img src="/icons/icon.svg" alt="" width="32" height="32" />
         <span>Papo Fluente</span>
@@ -44,7 +108,7 @@
       </div>
     </header>
 
-    <main id="main" tabindex="-1">
+    <main id="main" tabindex="-1" hidden>
       <!-- INÍCIO -->
       <section id="view-inicio" class="view" aria-labelledby="h-inicio" hidden>
         <div class="hero">
@@ -213,7 +277,17 @@
       <!-- PERFIL -->
       <section id="view-perfil" class="view" aria-labelledby="h-perfil" hidden>
         <h1 id="h-perfil">Seu perfil</h1>
-        <p class="muted">Tudo aqui fica só neste aparelho. Não há cadastro.</p>
+        <p class="muted" id="profile-where">Tudo aqui fica só neste aparelho. Não há cadastro.</p>
+
+        <section class="card" aria-labelledby="h-conta" id="account-card" hidden>
+          <h2 id="h-conta">Sua conta</h2>
+          <p>Conectado como <strong id="account-email"></strong></p>
+          <p class="hint" id="sync-status" role="status"></p>
+          <div class="row wrap">
+            <button type="button" class="btn btn-ghost" id="signout-btn">Sair da conta</button>
+            <button type="button" class="btn btn-danger" id="delete-account-btn" hidden>Apagar minha conta</button>
+          </div>
+        </section>
 
         <section class="card" aria-labelledby="h-quem">
           <h2 id="h-quem">Foto e nome</h2>
@@ -318,7 +392,7 @@
 
         <section class="card" aria-labelledby="h-dados">
           <h2 id="h-dados">Seus dados</h2>
-          <p class="hint">Conversas, progresso e ajustes ficam só no armazenamento local deste navegador. Não usamos cadastro, rastreadores nem analytics.</p>
+          <p class="hint" id="data-where">Conversas, progresso e ajustes ficam só no armazenamento local deste navegador. Não usamos cadastro, rastreadores nem analytics.</p>
           <div class="row wrap">
             <button type="button" class="btn btn-ghost" data-action="export">Exportar dados (JSON)</button>
             <button type="button" class="btn btn-danger" data-action="clear-history">Apagar histórico</button>
