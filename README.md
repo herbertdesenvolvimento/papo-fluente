@@ -100,6 +100,8 @@ O servidor conversa com qualquer API compatível com o endpoint `POST /chat/comp
 | `AI_MODEL` | Nome do modelo |
 | `AI_JSON_MODE` | `true` (padrão) pede resposta em JSON; se o provedor recusar, o servidor tenta sem |
 | `AI_TIMEOUT_MS` | Tempo máximo de espera (padrão 30000) |
+| `AI_REASONING_EFFORT` | `low`, `medium` ou `high`, para modelos que raciocinam antes de responder (ex.: gpt-oss). Use `low` para conversa fluida |
+| `AI_MAX_TOKENS` | Limite da resposta, incluindo o raciocínio (padrão 1500) |
 | `APP_ACCESS_CODE` | Código exigido para usar a IA (recomendado ao publicar) |
 | `ALLOWED_ORIGINS` | Origens permitidas, separadas por vírgula |
 | `RATE_LIMIT_PER_MINUTE` | Mensagens por minuto por IP (padrão 12) |
@@ -108,7 +110,7 @@ Exemplos (confira os nomes de modelos atuais na documentação de cada provedor)
 
 | Provedor | `AI_BASE_URL` | Observação |
 | --- | --- | --- |
-| Groq | `https://api.groq.com/openai/v1` | Tem plano gratuito com limites |
+| Groq | `https://api.groq.com/openai/v1` | Plano gratuito com limites. Configuração testada: `AI_MODEL=openai/gpt-oss-120b` e `AI_REASONING_EFFORT=low` |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | Tem plano gratuito; leia os termos de uso de dados |
 | OpenRouter | `https://openrouter.ai/api/v1` | Alguns modelos gratuitos |
 | OpenAI | `https://api.openai.com/v1` | Pago |
