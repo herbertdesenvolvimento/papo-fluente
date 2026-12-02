@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Papo Fluente — pratique inglês conversando</title>
+    <meta name="description" content="Pratique inglês conversando com uma tutora de IA, com correções explicadas em português." />
+    <meta name="theme-color" content="#0f6b63" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1d1b" media="(prefers-color-scheme: dark)" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="stylesheet" href="/css/styles.css" />
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Pular para o conteúdo</a>
+
+    <header class="topbar">
+      <a class="brand" href="#/inicio" aria-label="Papo Fluente, início">
+        <img src="/icons/icon.svg" alt="" width="32" height="32" />
+        <span>Papo Fluente</span>
+      </a>
+      <span id="mode-badge" class="mode-badge" role="status"></span>
+      <nav class="mainnav" aria-label="Principal">
+        <a href="#/inicio" data-route="inicio">Início</a>
+        <a href="#/praticar" data-route="praticar">Praticar</a>
+        <a href="#/progresso" data-route="progresso">Progresso</a>
+        <a href="#/ajustes" data-route="ajustes">Ajustes</a>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <!-- INÍCIO -->
+      <section id="view-inicio" class="view" aria-labelledby="h-inicio" hidden>
+        <div class="hero">
+          <h1 id="h-inicio">Seu inglês melhora quando você fala.</h1>
+          <p class="lead">
+            Converse em voz alta com a tutora: ela responde falando, corrige o que você disse com explicação em português
+            e pede para você repetir do jeito certo.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="#/praticar">Começar a praticar</a>
+            <button type="button" class="btn btn-ghost btn-lg" id="resume-btn" hidden>Continuar última conversa</button>
+          </div>
+        </div>
+        <ul class="feature-list">
+          <li>
+            <h2>Fale, não digite</h2>
+            <p>Toque no microfone uma vez e a conversa segue por voz, nos dois sentidos.</p>
+          </li>
+          <li>
+            <h2>Corrija falando</h2>
+            <p>A tutora explica o erro em português e você repete a frase certa em voz alta.</p>
+          </li>
+          <li>
+            <h2>No seu ritmo</h2>
+            <p>Iniciante, intermediário ou avançado. Prefere digitar? O teclado continua lá.</p>
+          </li>
+        </ul>
+        <p class="small muted" id="home-progress"></p>
+      </section>
+
+      <!-- PRATICAR: escolha -->
+      <section id="view-praticar" class="view" aria-labelledby="h-praticar" hidden>
+        <div id="setup-panel">
+          <h1 id="h-praticar">Monte sua conversa</h1>
+          <form id="setup-form" class="setup" novalidate>
+            <fieldset>
+              <legend>1. Seu nível</legend>
+              <div class="choice-grid" id="level-choices"></div>
+            </fieldset>
+            <fieldset>
+              <legend>2. Assunto</legend>
+              <div class="choice-grid topics" id="topic-choices"></div>
+              <div class="field">
+                <label for="custom-topic">Ou sugira outro tema</label>
+                <input id="custom-topic" name="customTopic" type="text" maxlength="80" autocomplete="off"
+                  placeholder="Ex.: futebol, jogos, tecnologia…" aria-describedby="custom-topic-hint" />
+                <p id="custom-topic-hint" class="hint">Até 80 caracteres. Se preencher, ele substitui o tema marcado.</p>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>3. Tutora</legend>
+              <div class="persona-switch" role="radiogroup" aria-label="Personalidade da tutora" data-persona-switch></div>
+            </fieldset>
+            <p id="setup-error" class="form-error" role="alert"></p>
+            <button type="submit" class="btn btn-primary btn-lg">Começar a conversar</button>
+            <p class="hint">A tutora vai falar com você. Ligue o som; o microfone só é pedido quando você tocar nele.</p>
+          </form>
+        </div>
+
+        <!-- PRATICAR: chat -->
+        <div id="chat-panel" class="chat" hidden>
+          <div class="chat-head">
+            <div>
+              <h1 class="chat-title" id="chat-title">Conversa</h1>
+              <p class="chat-sub" id="chat-sub"></p>
+            </div>
+            <div class="chat-tools">
+              <div class="persona-switch compact" role="radiogroup" aria-label="Personalidade da tutora" data-persona-switch></div>
+              <button type="button" class="btn btn-ghost btn-sm" id="new-chat-btn">Nova conversa</button>
+            </div>
+          </div>
+          <p id="demo-banner" class="demo-banner" hidden>
+            <strong>Modo demonstração local.</strong> As respostas são geradas por regras simples no seu navegador, não por
+            uma IA. Nada é enviado para fora.
+          </p>
+          <ol id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensagens da conversa"></ol>
+          <div id="typing" class="typing" hidden aria-live="polite">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>A tutora está escrevendo…</span>
+          </div>
+          <div id="chat-error" class="chat-error" role="alert" hidden>
+            <p id="chat-error-text"></p>
+            <div class="row">
+              <button type="button" class="btn btn-sm btn-primary" id="retry-btn">Tentar de novo</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="demo-once-btn">Responder em modo demonstração</button>
+            </div>
+          </div>
+          <!-- Conversa por voz (modo principal) -->
+          <div id="talkbar" class="talkbar">
+            <p id="talk-live" class="talk-live" lang="en" aria-live="off"></p>
+            <p id="talk-status" class="talk-status" role="status" aria-live="polite">Toque no microfone e fale em inglês.</p>
+            <div class="talk-controls">
+              <button type="button" class="icon-btn" id="kbd-btn" aria-label="Digitar em vez de falar" title="Digitar em vez de falar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm-9 3h2v2h-2V8Zm0 3h2v2h-2v-2ZM8 8h2v2H8V8Zm0 3h2v2H8v-2Zm-1 2H5v-2h2v2Zm0-3H5V8h2v2Zm9 7H8v-2h8v2Zm0-4h-2v-2h2v2Zm0-3h-2V8h2v2Zm3 3h-2v-2h2v2Zm0-3h-2V8h2v2Z"/></svg>
+              </button>
+              <button type="button" class="talk-btn" id="talk-btn" data-state="idle" aria-label="Falar">
+                <svg class="ico-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+                <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+              </button>
+              <button type="button" class="icon-btn" id="replay-btn" aria-label="Ouvir de novo a última fala da tutora" title="Ouvir de novo">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7Z"/></svg>
+              </button>
+            </div>
+            <div class="talk-extra">
+              <button type="button" class="btn btn-sm btn-ghost" id="skip-btn" hidden>Pular repetição</button>
+              <label class="check small"><input type="checkbox" id="handsfree-toggle" /> Conversa contínua (o microfone abre sozinho depois que a tutora fala)</label>
+            </div>
+          </div>
+
+          <!-- Alternativa por texto -->
+          <form id="composer" class="composer" novalidate hidden>
+            <label for="composer-input" class="visually-hidden">Sua mensagem em inglês</label>
+            <textarea id="composer-input" rows="1" maxlength="1000" placeholder="Write in English…" lang="en"
+              autocomplete="off" spellcheck="false" aria-describedby="composer-hint"></textarea>
+            <button type="button" class="icon-btn" id="mic-btn" aria-label="Voltar a conversar por voz" title="Voltar a conversar por voz">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+            </button>
+            <button type="submit" class="btn btn-primary" id="send-btn">Enviar</button>
+            <p id="composer-hint" class="hint composer-hint">Enter envia · Shift+Enter quebra linha</p>
+          </form>
+          <p id="voice-note" class="hint voice-note" role="status"></p>
+        </div>
+      </section>
+
+      <!-- PROGRESSO -->
+      <section id="view-progresso" class="view" aria-labelledby="h-progresso" hidden>
+        <h1 id="h-progresso">Seu progresso</h1>
+        <p class="muted">Calculado só com as conversas guardadas neste navegador.</p>
+        <div id="stats" class="stats"></div>
+        <div id="week-chart" class="week"></div>
+        <div id="topic-stats"></div>
+        <h2>Histórico</h2>
+        <div class="row wrap">
+          <button type="button" class="btn btn-ghost" data-action="export">Exportar dados (JSON)</button>
+          <button type="button" class="btn btn-danger" data-action="clear-history">Apagar histórico</button>
+        </div>
+        <ul id="history" class="history"></ul>
+      </section>
+
+      <!-- AJUSTES -->
+      <section id="view-ajustes" class="view" aria-labelledby="h-ajustes" hidden>
+        <h1 id="h-ajustes">Ajustes</h1>
+
+        <section class="card" aria-labelledby="h-tutora">
+          <h2 id="h-tutora">Personalidade da tutora</h2>
+          <div class="persona-switch" role="radiogroup" aria-label="Personalidade da tutora" data-persona-switch></div>
+          <p class="hint">Gentil é o padrão. A Desbocada usa palavrões e só é liberada para maiores de 18 anos.
+            As duas corrigem com o mesmo rigor; muda só o tom.</p>
+          <button type="button" class="btn btn-ghost btn-sm" id="revoke-adult" hidden>Desativar a Desbocada e esquecer a confirmação de idade</button>
+        </section>
+
+        <section class="card" aria-labelledby="h-nivel">
+          <h2 id="h-nivel">Nível padrão</h2>
+          <label for="default-level" class="visually-hidden">Nível padrão</label>
+          <select id="default-level"></select>
+        </section>
+
+        <section class="card" aria-labelledby="h-voz">
+          <h2 id="h-voz">Voz</h2>
+          <p id="voice-support" class="hint"></p>
+          <label class="check"><input type="checkbox" id="input-mode" /> Conversar por voz (recomendado). Desmarque para começar pelo teclado.</label>
+          <label class="check"><input type="checkbox" id="handsfree" /> Conversa contínua: o microfone abre sozinho depois que a tutora fala</label>
+          <label class="check"><input type="checkbox" id="retry-loop" /> Quando houver erro, pedir para eu repetir a frase corrigida em voz alta</label>
+          <label class="check"><input type="checkbox" id="speak-explanations" /> Ler em voz alta o comentário e a explicação em português</label>
+          <label class="check"><input type="checkbox" id="auto-speak" /> No modo teclado, ler as respostas em voz alta</label>
+          <div class="field">
+            <label for="voice-select">Voz em inglês</label>
+            <select id="voice-select"><option value="">Padrão do navegador</option></select>
+          </div>
+          <div class="field">
+            <label for="speech-rate">Velocidade da leitura: <output id="speech-rate-out"></output></label>
+            <input type="range" id="speech-rate" min="0.6" max="1.3" step="0.05" />
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="test-voice">Testar voz</button>
+        </section>
+
+        <section class="card" aria-labelledby="h-ia">
+          <h2 id="h-ia">Inteligência artificial</h2>
+          <p id="ai-status" class="hint"></p>
+          <label class="check"><input type="checkbox" id="force-demo" /> Usar sempre o modo demonstração local (nada sai do navegador)</label>
+          <div class="field" id="access-code-field" hidden>
+            <label for="access-code">Código de acesso deste servidor</label>
+            <input type="password" id="access-code" autocomplete="off" maxlength="200" aria-describedby="access-code-hint" />
+            <p id="access-code-hint" class="hint">Quem publicou o app definiu um código para liberar a IA. Ele fica guardado só neste navegador.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="reset-consent" hidden>Mostrar de novo o aviso de privacidade</button>
+        </section>
+
+        <section class="card" aria-labelledby="h-dados">
+          <h2 id="h-dados">Seus dados</h2>
+          <p class="hint">Conversas, progresso e ajustes ficam só no armazenamento local deste navegador. Não usamos cadastro, rastreadores nem analytics.</p>
+          <div class="row wrap">
+            <button type="button" class="btn btn-ghost" data-action="export">Exportar dados (JSON)</button>
+            <button type="button" class="btn btn-danger" data-action="clear-history">Apagar histórico</button>
+            <button type="button" class="btn btn-danger" data-action="clear-all">Apagar tudo (histórico e ajustes)</button>
+          </div>
+        </section>
+
+        <p class="small muted">Papo Fluente é código aberto (licença MIT).</p>
+      </section>
+    </main>
+
+    <!-- Diálogos -->
+    <dialog id="adult-dialog" aria-labelledby="adult-title" aria-describedby="adult-desc">
+      <form method="dialog" class="dialog-body">
+        <h2 id="adult-title">Ativar a tutora Desbocada?</h2>
+        <div id="adult-desc">
+          <p><strong>Aviso de linguagem adulta:</strong> esta personalidade usa palavrões, sarcasmo e zoa os seus erros
+            de forma cômica. Ela não usa ofensas discriminatórias, ameaças nem ataques pessoais, e continua corrigindo
+            com o mesmo cuidado.</p>
+          <p>Você pode voltar para a Gentil a qualquer momento.</p>
+        </div>
+        <label class="check"><input type="checkbox" id="adult-check" /> Confirmo que tenho 18 anos ou mais e quero linguagem adulta.</label>
+        <div class="row end">
+          <button type="submit" value="cancel" class="btn btn-ghost">Continuar com a Gentil</button>
+          <button type="submit" value="confirm" class="btn btn-primary" id="adult-confirm" disabled>Ativar Desbocada</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="consent-dialog" aria-labelledby="consent-title" aria-describedby="consent-desc">
+      <form method="dialog" class="dialog-body">
+        <h2 id="consent-title">Antes de conversar com a IA</h2>
+        <div id="consent-desc">
+          <p>O texto que você enviar será processado pelo provedor de IA configurado neste servidor
+            (<strong id="consent-provider">provedor externo</strong>), de acordo com as regras dele.</p>
+          <p>Não envie dados pessoais sensíveis. Se preferir, use o modo demonstração local: nada sai do seu navegador.</p>
+        </div>
+        <div class="row end">
+          <button type="submit" value="demo" class="btn btn-ghost">Usar demonstração local</button>
+          <button type="submit" value="ok" class="btn btn-primary">Entendi, continuar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+      <form method="dialog" class="dialog-body">
+        <h2 id="confirm-title">Tem certeza?</h2>
+        <p id="confirm-desc"></p>
+        <div class="row end">
+          <button type="submit" value="cancel" class="btn btn-ghost">Cancelar</button>
+          <button type="submit" value="confirm" class="btn btn-danger" id="confirm-ok">Apagar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <noscript><p class="noscript">O Papo Fluente precisa de JavaScript ativado para funcionar.</p></noscript>
+  </body>
+</html>

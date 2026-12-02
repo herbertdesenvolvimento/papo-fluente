@@ -1,0 +1,19 @@
+# Blueprint do Render (alternativa à Vercel). O plano gratuito "dorme"
+# após ~15 min sem acesso e leva cerca de 1 minuto para acordar.
+services:
+  - type: web
+    name: papo-fluente
+    runtime: node
+    plan: free
+    buildCommand: echo "sem etapa de build"
+    startCommand: node server.js
+    healthCheckPath: /api/config
+    envVars:
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: APP_ACCESS_CODE
+        sync: false
