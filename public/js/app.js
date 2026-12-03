@@ -245,6 +245,7 @@ function usageText() {
 function planDetail() {
   const me = app.me;
   if (!me) return '';
+  if (me.admin) return '· acesso total: todas as tutoras e recursos, sem limite diário';
   if (me.plan === 'basic') return '· gratuito';
   if (me.expiresAt) return `· válido até ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' }).format(new Date(me.expiresAt))}`;
   return '· ativo';

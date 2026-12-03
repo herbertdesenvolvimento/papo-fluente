@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultSite, sanitizeSite } from '../lib/site.js';
-import { checkCoupon, effectivePlan, planLimits, quote, saoPauloDay } from '../lib/plans.js';
+import { adminLimits, checkCoupon, effectivePlan, planLimits, quote, saoPauloDay } from '../lib/plans.js';
 
 const now = new Date('2026-12-03T15:00:00Z');
 
@@ -67,4 +67,16 @@ test('cupons: porcentagem, valor fixo, vencido, esgotado e ciclo errado', () => 
 test('dia de Brasília vira à meia-noite de lá, não à de Londres', () => {
   assert.equal(saoPauloDay(new Date('2026-12-04T02:30:00Z')), '2026-12-03');
   assert.equal(saoPauloDay(new Date('2026-12-04T03:30:00Z')), '2026-12-04');
+});
+
+test('administrador tem acesso total: melhor plano, todas as tutoras, sem limite diário', () => {
+  const site = defaultSite();
+  const a = adminLimits(site);
+  assert.equal(a.plan, 'enterprise');
+  assert.equal(a.dailyMessages, 0);
+  assert.deepEqual(a.personas, ['gentil', 'desbocada']);
+  assert.equal(a.aiVoice, true);
+  assert.equal(a.fullReport, true);
+  assert.equal(a.admin, true);
+  assert.equal(a.expiresAt, null);
 });
