@@ -1723,10 +1723,12 @@ async function init() {
   }
 
   auth.configure(authCfg);
+  const providersReady = auth.refreshProviders();
   store.setOnChange(scheduleSync);
   const back = await auth.consumeRedirect();
   const session = await auth.getSession();
   if (!session) {
+    await providersReady;
     showAuthScreen({ error: back.error || '' });
     return;
   }

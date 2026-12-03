@@ -26,6 +26,27 @@ export function providers() {
   return cfg?.providers || [];
 }
 
+/**
+ * Mostra só os botões dos provedores que estão ligados no Supabase. Assim, ao ativar
+ * o Google (ou a Microsoft) no painel do Supabase, o botão aparece sozinho no app.
+ * Se a consulta falhar, fica a lista que veio do servidor (AUTH_PROVIDERS).
+ */
+export async function refreshProviders() {
+  if (!cfg) return;
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/settings`, {
+      headers: { apikey: cfg.anonKey },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return;
+    const ext = (await res.json())?.external || {};
+    const list = ['google', 'azure', 'email'].filter((p) => ext[p] === true);
+    if (list.length) cfg = { ...cfg, providers: list };
+  } catch {
+    /* sem conexão: mantém a lista do servidor */
+  }
+}
+
 export function canDeleteAccount() {
   return Boolean(cfg?.canDeleteAccount);
 }
