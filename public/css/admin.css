@@ -3,7 +3,7 @@
 body.admin main { max-width: 1200px; }
 .adm-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1.25rem; }
 .adm-tabs button {
-  min-height: 40px; padding: 0.4rem 0.9rem; font: inherit; font-weight: 650; font-size: 0.95rem;
+  min-height: 40px; padding: 0.4rem 0.9rem; font: inherit; font-weight: 500; font-size: 0.95rem;
   color: var(--muted); background: var(--surface); border: 1.5px solid var(--border); border-radius: 999px; cursor: pointer;
 }
 .adm-tabs button:hover { color: var(--text); background: var(--surface-2); }
@@ -18,9 +18,9 @@ body.admin main { max-width: 1200px; }
 .adm-form-grid { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .adm-form-grid input, .adm-form-grid select, .adm-panel .field input, .adm-panel .field textarea, .adm-panel .field select { width: 100%; }
 .adm-checks { border: 0; padding: 0; margin: 0.9rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
-.adm-checks legend { font-weight: 600; margin-bottom: 0.3rem; }
+.adm-checks legend { font-weight: 500; margin-bottom: 0.3rem; }
 .plan-edit { margin: 0; }
-.plan-edit > legend { font-weight: 800; font-size: 1.15rem; padding: 0 0.3rem; }
+.plan-edit > legend { font-weight: 500; font-size: 1.15rem; padding: 0 0.3rem; }
 .plan-edit .check { margin-top: 0.6rem; }
 .adm-search input { flex: 1; min-width: 14rem; }
 
@@ -54,7 +54,7 @@ body.admin main { max-width: 1200px; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin: 0.75rem 0; }
 .adm-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .adm-table th, .adm-table td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-.adm-table th { color: var(--muted); font-weight: 650; background: var(--surface-2); white-space: nowrap; }
+.adm-table th { color: var(--muted); font-weight: 500; background: var(--surface-2); white-space: nowrap; }
 .adm-table tr:last-child td { border-bottom: 0; }
 .nowrap { white-space: nowrap; }
 

@@ -110,7 +110,7 @@ body.in-app .mainnav a[aria-current='page'] {
 /* ---------- início ---------- */
 .home2 .home-head { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1.25rem; }
 .home2 .home-head h1 { margin: 0; font-size: clamp(1.45rem, 3.4vw, 2rem); }
-.home2 .eyebrow { margin: 0 0 0.15rem; color: var(--muted); font-weight: 600; }
+.home2 .eyebrow { margin: 0 0 0.15rem; color: var(--muted); font-weight: 500; }
 
 .hero-card {
   position: relative; overflow: hidden;
@@ -138,7 +138,7 @@ body.in-app .hero-card .btn-ghost:hover:not(:disabled) { background: rgb(255 255
 .hero-card :focus-visible { outline-color: #fff; }
 .pill {
   display: inline-flex; align-items: center; gap: 0.45rem; margin: 0;
-  font-size: 0.82rem; font-weight: 700; letter-spacing: 0.02em;
+  font-size: 0.82rem; font-weight: 500; letter-spacing: 0.02em;
   padding: 0.3rem 0.75rem; border-radius: 999px;
   background: rgb(255 255 255 / 16%); border: 1px solid rgb(255 255 255 / 28%);
 }
@@ -164,7 +164,7 @@ body.in-app .hero-card .btn-ghost:hover:not(:disabled) { background: rgb(255 255
     conic-gradient(var(--brand-2) 0, var(--brand) var(--p), color-mix(in srgb, var(--muted) 20%, transparent) var(--p) 100%);
   box-shadow: 0 10px 24px -14px var(--glow);
 }
-.goal-ring span { font-weight: 800; font-size: 1.15rem; }
+.goal-ring span { font-weight: 500; font-size: 1.15rem; }
 .goal-body { flex: 1; min-width: 0; }
 .home2 .goal .meter { display: none; }
 .home2 .goal-head { display: flex; flex-direction: column; gap: 0.1rem; }
@@ -205,7 +205,7 @@ body.in-app .hero-card .btn-ghost:hover:not(:disabled) { background: rgb(255 255
 body.in-app .quick-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; }
 body.in-app .quick-btn {
   display: flex; align-items: center; gap: 0.55rem;
-  font: inherit; font-weight: 650; color: var(--text); text-align: left; cursor: pointer;
+  font: inherit; font-weight: 500; color: var(--text); text-align: left; cursor: pointer;
   padding: 0.75rem 0.9rem; min-height: 52px;
   background: var(--glass); border: 1px solid var(--glass-line); border-radius: 16px;
   backdrop-filter: blur(10px); transition: transform 0.15s ease, border-color 0.15s ease;
@@ -340,3 +340,104 @@ body.in-app .plan-featured { border: 1.5px solid color-mix(in srgb, var(--brand)
   .orb-ring, .wave i, body.in-app .talk-btn { animation: none !important; }
   .tile, .quick-btn { transition: none; }
 }
+
+/* Topo do app numa linha só no celular */
+@media (max-width: 640px) {
+  body.in-app .topbar { flex-wrap: nowrap; gap: 0.5rem; }
+  body.in-app .topbar .brand { min-width: 0; white-space: nowrap; }
+  body.in-app .topbar .top-actions { margin-left: auto; flex-wrap: nowrap; }
+  body.in-app .mode-badge { white-space: nowrap; font-size: 0.7rem; }
+}
+@media (max-width: 440px) {
+  body.in-app .mode-badge { display: none; }
+}
+
+/* Conversa no celular: cabeçalho compacto e sem cobrir as mensagens */
+@media (max-width: 640px) {
+  body.in-app .chat-head { position: static; display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
+  body.in-app .chat-head .tutor-face, body.in-app .chat-head .tutor-face img { width: 40px; height: 40px; }
+  body.in-app .chat-head .chat-title { font-size: 1.1rem; }
+  body.in-app .chat-head .chat-sub { font-size: 0.8rem; }
+  body.in-app .chat-tools { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: nowrap; }
+  body.in-app .chat-tools .btn { white-space: nowrap; }
+}
+
+/* ---------- Leveza (v3): menos brilho, linhas finas, cores calmas ---------- */
+body.in-app {
+  --app-bg: #f7f7f9;
+  --glass: rgb(255 255 255 / 86%);
+  --glass-2: rgb(255 255 255 / 70%);
+  --glass-line: rgb(17 17 26 / 6%);
+  --lift: 0 1px 2px rgb(17 17 26 / 4%), 0 14px 32px -26px rgb(17 17 26 / 22%);
+  --glow: rgb(37 99 235 / 18%);
+  --brand-ink: var(--brand);
+  background:
+    radial-gradient(1100px 600px at 100% -15%, color-mix(in srgb, var(--brand-2) 9%, transparent), transparent 70%),
+    var(--app-bg);
+  background-attachment: fixed;
+}
+:root[data-accent='roxo'] body.in-app { --glow: rgb(124 58 237 / 18%); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) body.in-app {
+    --app-bg: #0d0c11; --surface: #15141b; --surface-2: #1b1a22; --border: #26242f;
+    --text: #ededf2; --muted: #9d99ab;
+    --glass: rgb(255 255 255 / 3.5%); --glass-2: rgb(255 255 255 / 2%); --glass-line: rgb(255 255 255 / 7%);
+    --lift: 0 1px 0 rgb(255 255 255 / 3%) inset, 0 20px 40px -30px rgb(0 0 0 / 70%);
+    --brand-ink: color-mix(in srgb, var(--brand) 55%, #fff);
+  }
+}
+:root[data-theme='dark'] body.in-app {
+  --app-bg: #0d0c11; --surface: #15141b; --surface-2: #1b1a22; --border: #26242f;
+  --text: #ededf2; --muted: #9d99ab;
+  --glass: rgb(255 255 255 / 3.5%); --glass-2: rgb(255 255 255 / 2%); --glass-line: rgb(255 255 255 / 7%);
+  --lift: 0 1px 0 rgb(255 255 255 / 3%) inset, 0 20px 40px -30px rgb(0 0 0 / 70%);
+  --brand-ink: color-mix(in srgb, var(--brand) 55%, #fff);
+}
+
+/* Tipografia */
+body.in-app .btn, body.in-app button { font-weight: 500; letter-spacing: -0.005em; }
+body.in-app .brand { font-weight: 500; letter-spacing: -0.015em; }
+body.in-app .mainnav a { font-weight: 400; }
+body.in-app .mainnav a[aria-current='page'] { font-weight: 500; }
+.home2 .home-head h1 { font-weight: 300; }
+.home2 .eyebrow { font-weight: 400; }
+.hero-card h2 { font-weight: 400; letter-spacing: -0.008em; }
+body.in-app h1 { letter-spacing: -0.012em; }
+.pill { font-weight: 400; letter-spacing: 0.01em; }
+.tile strong { font-weight: 500; }
+body.in-app .quick-btn { font-weight: 400; }
+.goal-ring span { font-weight: 300; font-size: 1.4rem; letter-spacing: -0.01em; }
+body.in-app .stat-value { font-weight: 300; letter-spacing: -0.03em; }
+body.in-app .chat-title { font-weight: 500; }
+body.in-app .choice-body strong, body.in-app .choice-body b { font-weight: 500; }
+
+/* Formas e brilho mais contidos */
+body.in-app .btn-primary { box-shadow: 0 8px 20px -14px var(--glow); }
+body.in-app .btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+.hero-card {
+  background:
+    radial-gradient(520px 320px at 92% 0%, rgb(255 255 255 / 12%), transparent 60%),
+    linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+  box-shadow: 0 24px 50px -34px var(--glow);
+}
+.hero-card::after { opacity: 0.6; }
+.pill { background: rgb(255 255 255 / 12%); border-color: rgb(255 255 255 / 22%); }
+.hero-tutor { filter: drop-shadow(0 14px 22px rgb(0 0 0 / 18%)); }
+body.in-app .hero-card .btn-primary { box-shadow: 0 10px 24px -16px rgb(0 0 0 / 35%); }
+
+.tile:hover { transform: translateY(-2px); }
+.tile-ico {
+  background: color-mix(in srgb, var(--brand) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+  box-shadow: none;
+}
+.tile-ico svg { fill: var(--brand-ink); }
+.tile-hot { box-shadow: 0 18px 36px -28px var(--glow); }
+.tile-hot .tile-ico { background: rgb(255 255 255 / 16%); border-color: rgb(255 255 255 / 26%); }
+.tile-hot .tile-ico svg { fill: #fff; }
+.goal-ring { box-shadow: none; }
+
+body.in-app .msg.user .bubble { box-shadow: 0 10px 22px -18px var(--glow); }
+.orb-ring { opacity: 0.22; }
+body.in-app .talk-btn { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand) 12%, transparent), 0 14px 30px -14px var(--glow), inset 0 1px 4px rgb(255 255 255 / 30%); }
+body.in-app .talkbar { box-shadow: var(--lift); }
