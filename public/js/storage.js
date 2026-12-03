@@ -24,7 +24,7 @@ const DEFAULT_SETTINGS = {
   accessCode: '',
   // Aparência
   theme: 'auto', // 'auto' (segue o aparelho), 'light' ou 'dark'
-  accent: 'verde', // verde, azul, roxo, rosa, grafite
+  accent: 'azul', // azul (padrão) ou roxo
   textSize: 'normal', // normal, grande, extra
   useName: true, // a tutora chama a pessoa pelo nome
 };

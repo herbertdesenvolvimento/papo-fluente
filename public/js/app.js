@@ -126,7 +126,7 @@ function route() {
 /* ---------- aparência e avatar ---------- */
 
 const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
-const THEME_COLORS = { light: '#0f6b63', dark: '#0b1d1b' };
+const THEME_COLORS = { light: '#1d4ed8', dark: '#0b0f17' };
 
 function effectiveTheme() {
   const { theme } = store.getSettings();
@@ -139,7 +139,7 @@ function applyAppearance() {
   const root = document.documentElement;
   if (theme === 'light' || theme === 'dark') root.setAttribute('data-theme', theme);
   else root.removeAttribute('data-theme');
-  if (accent && accent !== 'verde') root.setAttribute('data-accent', accent);
+  if (accent === 'roxo') root.setAttribute('data-accent', 'roxo');
   else root.removeAttribute('data-accent');
   if (textSize && textSize !== 'normal') root.setAttribute('data-size', textSize);
   else root.removeAttribute('data-size');
@@ -1154,13 +1154,15 @@ function renderProfile() {
     s.theme,
     (theme) => pickAppearance({ theme }, '#theme-choices'),
   );
-  radioGroup(
-    $('#accent-choices'),
-    [['verde', 'Verde'], ['azul', 'Azul'], ['roxo', 'Roxo'], ['rosa', 'Rosa'], ['grafite', 'Grafite']],
-    s.accent,
-    (accent) => pickAppearance({ accent }, '#accent-choices'),
-    { itemClass: (v) => `swatch swatch-${v}`, render: (v, label) => [el('i', { 'aria-hidden': 'true' }), el('span', { text: label })] },
-  );
+  for (const host of ['#accent-choices', '#welcome-accent']) {
+    radioGroup(
+      $(host),
+      [['azul', 'Azul'], ['roxo', 'Roxo']],
+      s.accent === 'roxo' ? 'roxo' : 'azul',
+      (accent) => pickAppearance({ accent }, host),
+      { itemClass: (v) => `swatch swatch-${v}`, render: (v, label) => [el('i', { 'aria-hidden': 'true' }), el('span', { text: label })] },
+    );
+  }
   radioGroup(
     $('#size-choices'),
     [['normal', 'Normal'], ['grande', 'Grande'], ['extra', 'Extra grande']],
