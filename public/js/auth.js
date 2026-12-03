@@ -40,7 +40,7 @@ export async function refreshProviders() {
     });
     if (!res.ok) return;
     const ext = (await res.json())?.external || {};
-    const list = ['google', 'azure', 'email'].filter((p) => ext[p] === true);
+    const list = ['google', 'facebook', 'azure', 'email'].filter((p) => ext[p] === true);
     if (list.length) cfg = { ...cfg, providers: list };
   } catch {
     /* sem conexão: mantém a lista do servidor */
