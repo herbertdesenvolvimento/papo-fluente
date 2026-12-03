@@ -1,0 +1,68 @@
+/* Painel do Administrador (usa as cores e componentes de styles.css). */
+
+body.admin main { max-width: 1200px; }
+.adm-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1.25rem; }
+.adm-tabs button {
+  min-height: 40px; padding: 0.4rem 0.9rem; font: inherit; font-weight: 650; font-size: 0.95rem;
+  color: var(--muted); background: var(--surface); border: 1.5px solid var(--border); border-radius: 999px; cursor: pointer;
+}
+.adm-tabs button:hover { color: var(--text); background: var(--surface-2); }
+.adm-tabs button[aria-selected='true'] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.adm-panel h1 { margin-top: 0; }
+
+.kpis { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin: 1rem 0; }
+.kpis .stat .hint { font-size: 0.82rem; }
+
+.adm-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.adm-grid-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+.adm-form-grid { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.adm-form-grid input, .adm-form-grid select, .adm-panel .field input, .adm-panel .field textarea, .adm-panel .field select { width: 100%; }
+.adm-checks { border: 0; padding: 0; margin: 0.9rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+.adm-checks legend { font-weight: 600; margin-bottom: 0.3rem; }
+.plan-edit { margin: 0; }
+.plan-edit > legend { font-weight: 800; font-size: 1.15rem; padding: 0 0.3rem; }
+.plan-edit .check { margin-top: 0.6rem; }
+.adm-search input { flex: 1; min-width: 14rem; }
+
+/* gráfico de barras */
+.chart { position: relative; }
+.bar-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.bar-svg .grid { stroke: var(--border); stroke-width: 1; }
+.bar-svg .axis { stroke: var(--muted); stroke-width: 1; }
+.bar-svg .tick { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+.bar-svg .bar-mark { fill: var(--primary); }
+.bar-svg .bar-hit { fill: transparent; cursor: pointer; }
+.bar-svg .bar-hit.on { fill: var(--text); fill-opacity: 0.06; }
+.bar-svg .bar-hit:focus { outline: none; fill: var(--text); fill-opacity: 0.1; }
+.chart-tip {
+  position: absolute; top: 0; transform: translateX(8px); pointer-events: none; z-index: 2;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+  padding: 0.5rem 0.7rem; display: grid; gap: 0.1rem; font-size: 0.88rem; min-width: 10rem;
+}
+.chart-tip.flip { transform: translateX(calc(-100% - 8px)); }
+.chart-tip[hidden] { display: none; }
+.chart-table { margin-top: 0.75rem; }
+.chart-table summary { cursor: pointer; color: var(--muted); }
+
+/* barras de proporção */
+.breakdown { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.7rem; }
+.breakdown li { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.75rem; align-items: center; }
+.bd-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--surface-2); position: relative; overflow: hidden; }
+.bd-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); background: var(--primary); border-radius: 4px; }
+
+/* tabelas */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin: 0.75rem 0; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.adm-table th, .adm-table td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.adm-table th { color: var(--muted); font-weight: 650; background: var(--surface-2); white-space: nowrap; }
+.adm-table tr:last-child td { border-bottom: 0; }
+.nowrap { white-space: nowrap; }
+
+.lead h2 { font-size: 1.1rem; }
+.lead-msg { white-space: pre-wrap; background: var(--surface-2); border-radius: 10px; padding: 0.6rem 0.8rem; }
+.adm-list { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.5rem; }
+.adm-list li { display: flex; align-items: center; gap: 0.75rem; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.9rem; }
+#plan-dialog { max-width: 460px; width: calc(100% - 2rem); }
+#plan-dialog .field input, #plan-dialog select { width: 100%; }
+#adm-gate[hidden] { display: none; }
+.adm-table .btn { white-space: nowrap; }

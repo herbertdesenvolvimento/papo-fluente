@@ -261,7 +261,7 @@ legend { font-weight: 750; font-size: 1.1rem; margin-bottom: 0.6rem; padding: 0;
 
 .field { margin-top: 0.9rem; display: grid; gap: 0.3rem; }
 .field label { font-weight: 600; }
-input[type='text'], input[type='password'], input[type='email'], select, textarea {
+input[type='text'], input[type='password'], input[type='email'], input[type='tel'], input[type='number'], input[type='search'], input[type='url'], input[type='date'], input:not([type]), select, textarea {
   font: inherit; color: var(--text); background: var(--surface);
   border: 1.5px solid var(--border); border-radius: 10px;
   padding: 0.6rem 0.75rem; min-height: 44px; width: 100%;
@@ -630,3 +630,93 @@ h3.sub:first-of-type { margin-top: 0.25rem; }
   justify-content: center;
 }
 .welcome-done .btn { width: 100%; max-width: 420px; }
+
+/* ---------- página inicial (visitantes) ---------- */
+
+.landing { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: linear-gradient(170deg, var(--primary-soft), var(--bg) 40rem); }
+.land-top {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  max-width: 1100px; width: 100%; margin: 0 auto; padding: 0.9rem 1rem;
+}
+.land-nav { display: flex; gap: 0.25rem; margin-left: auto; flex-wrap: wrap; }
+.land-nav a { padding: 0.45rem 0.75rem; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; }
+.land-nav a:hover { background: var(--surface-2); color: var(--text); }
+.land-actions { display: flex; gap: 0.5rem; }
+main.land-main { max-width: 1100px; padding-top: 0.5rem; }
+.land-hero { display: grid; gap: 2rem; align-items: start; grid-template-columns: 1.15fr 1fr; padding: 1.5rem 0 2.5rem; }
+.land-hero h1 { font-size: clamp(2rem, 4.5vw, 3.1rem); line-height: 1.1; margin: 0.4rem 0 0.9rem; letter-spacing: -0.02em; }
+.land-hero h1:focus { outline: none; }
+.land-hero .lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 1.4rem; max-width: 36rem; }
+.eyebrow { color: var(--primary); font-weight: 700; font-size: 0.95rem; margin: 0; }
+.trust { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: 0.4rem; color: var(--muted); }
+.trust li::before { content: '✓'; color: var(--ok); font-weight: 800; margin-right: 0.5rem; }
+.land-hero .auth-card { margin-left: auto; scroll-margin-top: 1rem; }
+.land-section { padding: 2.5rem 0; border-top: 1px solid var(--border); scroll-margin-top: 0.5rem; }
+.land-section h2 { font-size: 1.7rem; margin: 0 0 0.4rem; }
+.land-section h2:focus { outline: none; }
+.steps { list-style: none; padding: 0; margin: 1.25rem 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); counter-reset: passo; }
+.steps li, .features li {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1.1rem; display: grid; gap: 0.35rem;
+}
+.steps li { counter-increment: passo; }
+.steps li::before {
+  content: counter(passo); width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
+  background: var(--primary); color: var(--primary-ink); font-weight: 800;
+}
+.steps span, .features span { color: var(--muted); }
+.features { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.faq { display: grid; gap: 0.6rem; margin-top: 1rem; }
+.faq details { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; }
+.faq summary { font-weight: 650; cursor: pointer; }
+.faq p { margin: 0.6rem 0 0; color: var(--muted); }
+.social { list-style: none; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.land-footer { border-top: 1px solid var(--border); padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); text-align: center; color: var(--muted); font-size: 0.92rem; }
+.land-footer p { margin: 0.3rem 0; }
+.announce { margin: 0; padding: 0.6rem 1rem; text-align: center; background: var(--accent-soft); color: var(--text); font-weight: 600; border-bottom: 1px solid var(--border); }
+.announce[hidden] { display: none; }
+@media (max-width: 860px) {
+  .land-hero { grid-template-columns: 1fr; }
+  .land-hero .auth-card { margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  .land-nav { order: 3; width: 100%; margin: 0; justify-content: center; }
+  .land-actions { margin-left: auto; }
+  main.land-main { padding-bottom: 2rem !important; }
+}
+
+/* ---------- planos ---------- */
+
+.cycle-toggle { margin: 1rem 0; }
+.plans { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: stretch; margin: 1rem 0; }
+.plan {
+  position: relative; background: var(--surface); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.2);
+  padding: 1.3rem 1.2rem; display: flex; flex-direction: column; gap: 0.5rem;
+}
+.plan h3 { margin: 0; font-size: 1.35rem; }
+.plan-featured { border-color: var(--primary); box-shadow: 0 8px 28px rgb(0 0 0 / 10%); }
+.plan-current-card { border-color: var(--ok); }
+.plan-badge {
+  position: absolute; top: -0.8rem; left: 1rem; margin: 0; padding: 0.15rem 0.7rem; border-radius: 999px;
+  background: var(--primary); color: var(--primary-ink); font-size: 0.8rem; font-weight: 700;
+}
+.plan-badge-current { left: auto; right: 1rem; background: var(--ok); color: var(--surface); }
+.plan-tagline { margin: 0; }
+.plan-price { margin: 0.4rem 0 0; font-size: 1rem; color: var(--muted); }
+.plan-price strong { font-size: 2rem; color: var(--text); letter-spacing: -0.02em; }
+.plan-price-wrap .hint { margin: 0; }
+.plan-discount { margin: 0; color: var(--ok); font-weight: 650; }
+.plan-features { list-style: none; padding: 0; margin: 0.6rem 0 0.8rem; display: grid; gap: 0.45rem; flex: 1; align-content: start; }
+.plan-features li::before { content: '✓'; color: var(--primary); font-weight: 800; margin-right: 0.5rem; }
+.btn-block { width: 100%; }
+.plan-note { text-align: center; }
+.coupon-card input { flex: 1; min-width: 12rem; text-transform: uppercase; }
+#coupon-result.ok { color: var(--ok); font-weight: 650; }
+.usage-note.warn { color: var(--danger); font-weight: 650; }
+.usage-note[hidden] { display: none; }
+.card.upsell { background: var(--primary-soft); border-color: transparent; }
+.persona-opt[data-locked] { opacity: 0.7; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+#lead-dialog { max-width: 520px; width: calc(100% - 2rem); }
+#lead-dialog .row .field { flex: 1; min-width: 9rem; }
+#lead-dialog .field input, #lead-dialog textarea { width: 100%; }

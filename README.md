@@ -16,6 +16,7 @@ App web de código aberto para treinar **conversação** em inglês com uma tuto
 3. [O que funciona sem chave de IA](#o-que-funciona-sem-chave-de-ia)
 4. [Configurar um provedor de IA](#configurar-um-provedor-de-ia)
 5. [Login e dados por conta](#login-e-dados-por-conta)
+   - [Planos, cupons e Painel do Administrador](#planos-cupons-e-painel-do-administrador)
 6. [As duas personalidades](#as-duas-personalidades)
 7. [Conversa por voz](#conversa-por-voz)
 8. [Privacidade e segurança](#privacidade-e-segurança)
@@ -141,6 +142,25 @@ Como funciona: o navegador fala direto com o Supabase para entrar e para salvar 
 
 Login com Apple e por telefone não estão incluídos: a Apple exige o programa pago de desenvolvedor (US$ 99/ano) e o login por telefone exige um serviço de SMS pago.
 
+## Planos, cupons e Painel do Administrador
+
+Com o Supabase e a `SUPABASE_SERVICE_ROLE_KEY` configurados, o app tem:
+
+- **Página inicial** para visitantes: apresentação, como funciona, planos, dúvidas, redes sociais e o cartão de login/cadastro.
+- **Planos**: *Basic* (grátis: 15 mensagens por dia, só a tutora Gentil, relatório resumido), *Premium* (R$ 29,90/mês ou R$ 97/ano: uso justo, as duas tutoras, relatório completo) e *Enterprise* (sob medida, por formulário de contato). O servidor confere o plano a cada mensagem; o limite diário segue o horário de Brasília. Plano vencido volta para o Basic.
+- **Cupons de desconto** para o Premium (porcentagem ou valor fixo, mensal e/ou anual, validade e limite de usos).
+- **Painel do Administrador** em `/admin.html`: visão geral (contas, alunos ativos, mensagens por dia, erros e custo estimado da IA), usuários (só dados de cadastro e números de uso — conversas, fotos e metas nunca aparecem), mudar o plano de alguém, planos e preços, cupons, vozes padrão, personalização (cor padrão, aviso no topo, textos da página inicial, e-mail de suporte, redes sociais), contatos Enterprise e administradores.
+
+O pagamento online ainda não está ligado: o botão "Assinar" aparece como "em breve" e o administrador ativa o Premium manualmente na aba **Usuários**.
+
+Para ativar:
+
+1. Rode de novo o `supabase/schema.sql` no **SQL Editor** (ele só cria o que falta).
+2. Numa nova consulta, cadastre o primeiro administrador (troque pelo seu e-mail de login):
+   `insert into public.admins (email) values ('seu-email@exemplo.com') on conflict do nothing;`
+   Outra opção: a variável `ADMIN_EMAILS` na hospedagem (e-mails separados por vírgula).
+3. Entre no app com esse e-mail e abra **Perfil → Seu plano → Painel do Administrador**.
+
 ## As duas personalidades
 
 As instruções ficam em arquivos próprios, fáceis de revisar:
@@ -188,13 +208,17 @@ Compatibilidade: o reconhecimento de fala funciona no **Chrome** (Android e comp
 
 ```
 server.js                 servidor Node sem dependências (site + API)
-api/chat.js, api/config.js, api/account.js  as mesmas rotas como funções serverless (Vercel)
+api/chat.js, api/config.js, api/account.js, api/site.js, api/admin.js  as mesmas rotas como funções serverless (Vercel)
 lib/handlers.js           regras das rotas: origem, código de acesso, limite, erros
 lib/tutor.js              validação, montagem das instruções e leitura da resposta
 lib/providers/            integração com provedores de IA (trocável)
 lib/rate-limit.js         limite simples por IP ou por conta
 lib/auth.js               confere o login no Supabase e apaga contas
-supabase/schema.sql       tabela e regras de acesso dos dados por conta
+lib/site.js               configurações editáveis no painel (planos, textos, vozes) e validação
+lib/plans.js              regras de planos, limites e cupons
+lib/db.js                 acesso do servidor ao banco (chave de serviço)
+lib/admin.js              API do Painel do Administrador
+supabase/schema.sql       tabelas e regras de acesso (dados, planos, uso, cupons, contatos, admins)
 lib/config.js             leitura das variáveis de ambiente
 personas/                 regras comuns e estilo de cada tutora
 public/index.html         interface
@@ -204,6 +228,8 @@ public/js/storage.js      dados locais (um por conta) e cálculo do progresso
 public/js/auth.js         login e sincronização com o Supabase (sem bibliotecas)
 public/js/voice.js        reconhecimento de fala e fala da tutora (fila pt-BR/en-US)
 public/js/practice.js     avaliação da repetição e falas de incentivo de cada tutora
+public/js/plans-ui.js     cartões de planos (página inicial e app)
+public/admin.html, public/js/admin.js, public/css/admin.css   Painel do Administrador
 public/sw.js, manifest.webmanifest, icons/   PWA
 tests/                    testes com node --test
 vercel.json, render.yaml  configuração de hospedagem

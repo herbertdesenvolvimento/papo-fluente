@@ -1,6 +1,7 @@
 import { LEVELS, TOPICS, levelLabel } from './topics.js';
 import * as store from './storage.js';
-import { fetchServerConfig, sendToTutor, ApiError } from './api.js';
+import { fetchServerConfig, sendToTutor, fetchMe, siteAction, ApiError } from './api.js';
+import { formatBRL, renderCycleToggle, renderPlans, renderAnnouncement, renderSocial } from './plans-ui.js';
 import { demoOpening, demoReply } from './demo.js';
 import * as voice from './voice.js';
 import { isGoodRepeat, practiceLine } from './practice.js';
@@ -20,6 +21,10 @@ const app = {
   pending: false,
   controller: null,
   lastError: null,
+  site: null, // configurações do site (planos, textos, vozes), vindas do servidor
+  me: null, // plano e uso de hoje da conta logada
+  cycle: 'month',
+  coupon: null, // { code, quote }
 };
 
 /* ---------- utilidades ---------- */
@@ -96,8 +101,8 @@ async function confirmAction(text, okLabel = 'Apagar') {
 
 /* ---------- roteamento ---------- */
 
-const ROUTES = ['inicio', 'praticar', 'progresso', 'perfil', 'ajustes'];
-const ROUTE_TITLES = { inicio: 'Início', praticar: 'Praticar', progresso: 'Progresso', perfil: 'Perfil', ajustes: 'Ajustes' };
+const ROUTES = ['inicio', 'praticar', 'progresso', 'perfil', 'ajustes', 'planos'];
+const ROUTE_TITLES = { inicio: 'Início', praticar: 'Praticar', progresso: 'Progresso', perfil: 'Perfil', ajustes: 'Ajustes', planos: 'Planos' };
 
 function route() {
   const name = (location.hash.match(/^#\/(\w+)/) || [])[1];
@@ -114,6 +119,7 @@ function route() {
   if (current === 'progresso') renderProgress();
   if (current === 'perfil') renderProfile();
   if (current === 'ajustes') renderSettings();
+  if (current === 'planos') renderPlansView();
   document.title = `${ROUTE_TITLES[current]} · Papo Fluente`;
   // Leva o foco para o título da tela (ajuda leitores de tela e teclado).
   const heading = $$(`#view-${current} h1`).find((h) => h.offsetParent !== null);
@@ -209,6 +215,296 @@ function renderModeBadge() {
   $('#demo-banner').hidden = effectiveMode() !== 'demo';
 }
 
+/* ---------- planos ---------- */
+
+/** A tutora está liberada no plano atual? Sem informação do plano (sem conta/servidor), libera. */
+function personaAllowed(id) {
+  return !app.me || !Array.isArray(app.me.personas) || app.me.personas.includes(id);
+}
+
+/** Nome do plano mais barato que inclui a tutora (para o aviso de cadeado). */
+function planNameWith(personaId) {
+  const plans = app.site?.plans;
+  if (!plans) return 'Premium';
+  const id = ['basic', 'premium', 'enterprise'].find((p) => plans[p]?.personas?.includes(personaId));
+  return plans[id || 'premium']?.name || 'Premium';
+}
+
+function fullReportAllowed() {
+  return !app.me || app.me.fullReport !== false;
+}
+
+function usageText() {
+  const me = app.me;
+  if (!me || !me.dailyMessages) return '';
+  const used = Math.min(me.usedToday || 0, me.dailyMessages);
+  if (me.plan === 'basic') return `Hoje: ${used} de ${me.dailyMessages} mensagens do plano grátis.`;
+  return `Hoje: ${used} mensagens (uso justo de até ${me.dailyMessages} por dia).`;
+}
+
+function planDetail() {
+  const me = app.me;
+  if (!me) return '';
+  if (me.plan === 'basic') return '· gratuito';
+  if (me.expiresAt) return `· válido até ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' }).format(new Date(me.expiresAt))}`;
+  return '· ativo';
+}
+
+function renderUsageNote() {
+  const node = $('#usage-note');
+  if (!node) return;
+  const text = effectiveMode() === 'ai' ? usageText() : '';
+  node.textContent = text;
+  node.hidden = !text;
+  const me = app.me;
+  node.classList.toggle('warn', Boolean(me && me.plan === 'basic' && me.dailyMessages && me.usedToday >= me.dailyMessages));
+}
+
+function renderPlanCard() {
+  const card = $('#plan-card');
+  if (!card) return;
+  card.hidden = !app.me || !app.site;
+  if (card.hidden) return;
+  $('#plan-card-name').textContent = app.me.planName || 'Basic';
+  $('#plan-card-detail').textContent = planDetail();
+  $('#plan-card-usage').textContent = usageText();
+  $('#plan-card-btn').textContent = app.me.plan === 'basic' ? 'Conhecer o Premium' : 'Ver planos';
+  $('#admin-link').hidden = !app.me.isAdmin;
+}
+
+/** Busca plano e uso da conta. Se a tutora atual não estiver no plano, volta para a Gentil. */
+async function refreshMe() {
+  if (!auth.enabled() || !auth.currentUser() || !app.server.reachable) {
+    app.me = null;
+    return;
+  }
+  let token = '';
+  try {
+    token = await auth.accessToken();
+  } catch {
+    return;
+  }
+  const me = await fetchMe(token);
+  if (!me || !me.plan) return;
+  app.me = me;
+  const { persona } = store.getSettings();
+  if (!personaAllowed(persona)) store.updateSettings({ persona: 'gentil' });
+  if (app.ready) {
+    renderPersonaSwitches();
+    renderUsageNote();
+    renderPlanCard();
+    // Telas que dependem do plano e podem ter aparecido antes desta resposta.
+    if (location.hash.startsWith('#/progresso')) renderProgress();
+    if (location.hash.startsWith('#/planos')) renderPlansView();
+  }
+}
+
+function supportLine() {
+  const email = app.site?.branding?.supportEmail;
+  return email ? `Dúvidas sobre planos? Escreva para ${email}.` : '';
+}
+
+function premiumNote() {
+  return 'Assinatura online em breve. Por enquanto, fale com a gente para ativar.';
+}
+
+function renderPlansView() {
+  const site = app.site;
+  if (!site) {
+    $('#app-plans').replaceChildren(el('p', { class: 'muted', text: 'Os planos não estão disponíveis agora (sem conexão com o servidor).' }));
+    return;
+  }
+  const me = app.me;
+  $('#plan-current-name').textContent = me?.planName || site.plans.basic.name;
+  $('#plan-current-detail').textContent = planDetail();
+  $('#plan-current-usage').textContent = usageText();
+  renderCycleToggle($('[data-cycle-toggle="app"]'), app.cycle, (c) => {
+    app.cycle = c;
+    app.coupon = null;
+    $('#coupon-result').textContent = '';
+    renderPlansView();
+  }, site.plans.premium);
+  const current = me?.plan || 'basic';
+  renderPlans($('#app-plans'), site, {
+    cycle: app.cycle,
+    current,
+    quote: app.coupon?.quote?.coupon?.ok ? app.coupon.quote : null,
+    actionFor: (id) => {
+      if (id === current) return { label: 'Plano atual', disabled: true };
+      if (id === 'basic') return { label: 'Plano gratuito', disabled: true, note: current !== 'basic' ? 'Você volta para ele se o seu plano acabar.' : '' };
+      if (id === 'enterprise') return { label: 'Falar com a gente', onClick: openLeadDialog };
+      return { label: 'Assinar — em breve', primary: true, disabled: true, note: premiumNote() };
+    },
+  });
+  $('#plans-support').textContent = supportLine();
+}
+
+async function applyCoupon(code, resultNode, rerender) {
+  const clean = code.trim().toUpperCase();
+  resultNode.classList.remove('ok');
+  if (!clean) {
+    app.coupon = null;
+    resultNode.textContent = 'Digite o código do cupom.';
+    rerender();
+    return;
+  }
+  resultNode.textContent = 'Conferindo…';
+  try {
+    const q = await siteAction({ action: 'quote', plan: 'premium', cycle: app.cycle, code: clean });
+    app.coupon = { code: clean, quote: q };
+    if (q.coupon?.ok) {
+      resultNode.textContent = `Cupom ${clean} válido: ${formatBRL(q.discount)} de desconto no Premium ${app.cycle === 'year' ? 'anual' : 'mensal'}. Total: ${formatBRL(q.total)}.`;
+      resultNode.classList.add('ok');
+    } else {
+      resultNode.textContent = q.coupon?.reason || 'Cupom inválido.';
+    }
+  } catch (err) {
+    app.coupon = null;
+    resultNode.textContent = err.message;
+  }
+  rerender();
+}
+
+async function openLeadDialog() {
+  const dialog = $('#lead-dialog');
+  const form = $('#lead-form');
+  form.reset();
+  $('#lead-error').textContent = '';
+  const user = auth.enabled() ? auth.currentUser() : null;
+  if (user?.email) $('#lead-email').value = user.email;
+  const name = store.getProfile?.().name;
+  if (name) $('#lead-name').value = name;
+  dialog.showModal();
+  $('#lead-name').focus();
+}
+
+function bindLeadDialog() {
+  const dialog = $('#lead-dialog');
+  $('#lead-cancel').addEventListener('click', () => dialog.close());
+  $('#lead-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const err = $('#lead-error');
+    err.textContent = '';
+    const body = {
+      action: 'lead',
+      name: f.name.value.trim(),
+      email: f.email.value.trim(),
+      company: f.company.value.trim(),
+      phone: f.phone.value.trim(),
+      seats: f.seats.value ? Number(f.seats.value) : null,
+      message: f.message.value.trim(),
+      website: f.website.value,
+      consent: $('#lead-consent').checked,
+    };
+    if (!body.name) {
+      err.textContent = 'Digite seu nome.';
+      f.name.focus();
+      return;
+    }
+    if (!EMAIL_RE.test(body.email)) {
+      err.textContent = 'Digite um e-mail válido.';
+      f.email.focus();
+      return;
+    }
+    if (!body.consent) {
+      err.textContent = 'Marque a autorização para podermos responder.';
+      return;
+    }
+    $('#lead-submit').disabled = true;
+    try {
+      await siteAction(body);
+      dialog.close();
+      toast('Recebemos seu contato! Respondemos em breve por e-mail.');
+    } catch (ex) {
+      err.textContent = ex.message;
+    } finally {
+      $('#lead-submit').disabled = false;
+    }
+  });
+  $('#coupon-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    applyCoupon($('#coupon-code').value, $('#coupon-result'), renderPlansView);
+  });
+}
+
+/** Aplica as configurações do site: aviso, vozes e (na página inicial) textos, planos e redes. */
+function applySite() {
+  const site = app.site;
+  if (!site) return;
+  voice.configureDefaults(site.voice);
+  renderAnnouncement($('#app-announce'), site);
+  renderAnnouncement($('#lp-announce'), site);
+}
+
+/* ---------- página inicial (visitantes) ---------- */
+
+function renderLanding() {
+  const site = app.site;
+  if (site) {
+    $('#lp-title').textContent = site.home.heroTitle;
+    $('#lp-sub').textContent = site.home.heroSubtitle;
+    $('#lp-cta').textContent = site.home.ctaLabel;
+    const n = renderSocial($('#lp-social-links'), site);
+    $('#lp-social-soon').hidden = n > 0;
+  } else {
+    $('#lp-sub').textContent = 'Converse em voz alta com uma tutora de inteligência artificial e receba correções explicadas em português.';
+  }
+  const plansSection = $('#lp-planos');
+  plansSection.hidden = !site;
+  for (const a of $$('a[href="#lp-planos"]')) a.hidden = !site;
+  if (!site) return;
+  renderCycleToggle($('[data-cycle-toggle="lp"]'), app.cycle, (c) => {
+    app.cycle = c;
+    renderLanding();
+  }, site.plans.premium);
+  renderPlans($('#lp-plans'), site, {
+    cycle: app.cycle,
+    actionFor: (id) => {
+      if (id === 'basic') return { label: site.home.ctaLabel, primary: true, onClick: () => openAuth('signup') };
+      if (id === 'enterprise') return { label: 'Falar com a gente', onClick: openLeadDialog };
+      return { label: 'Criar conta e conhecer', onClick: () => openAuth('signup'), note: 'Assinatura online em breve.' };
+    },
+  });
+}
+
+/** Rola até o alvo e só depois põe o foco (focar no meio da rolagem suave a interrompe). */
+function scrollAndFocus(target, focusEl) {
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let done = false;
+  const focus = () => {
+    if (done) return;
+    done = true;
+    focusEl?.focus({ preventScroll: true });
+  };
+  if (smooth && 'onscrollend' in window) window.addEventListener('scrollend', focus, { once: true });
+  target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  setTimeout(focus, smooth ? 900 : 0);
+}
+
+function openAuth(mode) {
+  if ($('#auth-email-block').hidden === false) setAuthMode(mode);
+  $('#h-auth').textContent = mode === 'signup' ? 'Crie sua conta grátis' : 'Entre no Papo Fluente';
+  const target = !$('#auth-email-block').hidden ? (mode === 'signup' ? $('#auth-name') : $('#auth-email')) : $('#h-auth');
+  scrollAndFocus($('#auth-card'), target);
+}
+
+function bindLanding() {
+  for (const btn of $$('[data-auth-open]')) {
+    btn.addEventListener('click', () => openAuth(btn.dataset.authOpen));
+  }
+  for (const a of $$('[data-scroll]')) {
+    a.addEventListener('click', (e) => {
+      const target = $(a.getAttribute('href'));
+      if (!target) return;
+      e.preventDefault();
+      const h = target.querySelector('h2');
+      h?.setAttribute('tabindex', '-1');
+      scrollAndFocus(target, h);
+    });
+  }
+}
+
 /* ---------- personalidade ---------- */
 
 function renderPersonaSwitches() {
@@ -225,8 +521,10 @@ function renderPersonaSwitches() {
             'aria-checked': String(persona === id),
             tabindex: persona === id ? '0' : '-1',
             'data-persona': id,
+            'data-locked': personaAllowed(id) ? null : 'true',
+            title: personaAllowed(id) ? null : `Disponível no plano ${planNameWith(id)}`,
           },
-          el('span', { class: 'persona-name', text: info.label }),
+          el('span', { class: 'persona-name', text: personaAllowed(id) ? info.label : `🔒 ${info.label}` }),
           host.classList.contains('compact') ? null : el('span', { class: 'persona-desc', text: info.desc }),
         ),
       ),
@@ -237,6 +535,11 @@ function renderPersonaSwitches() {
 async function choosePersona(id, { announce = true } = {}) {
   const settings = store.getSettings();
   if (id === settings.persona) return;
+  if (!personaAllowed(id)) {
+    renderPersonaSwitches();
+    toast(`A tutora ${PERSONA_INFO[id].label} faz parte do plano ${planNameWith(id)}. Veja os planos no seu Perfil.`);
+    return;
+  }
   if (id === 'desbocada' && !settings.adultConfirmed) {
     $('#adult-check').checked = false;
     $('#adult-confirm').disabled = true;
@@ -379,6 +682,7 @@ function renderPractice() {
   $('#chat-panel').hidden = !session;
   renderPersonaSwitches();
   renderModeBadge();
+  renderUsageNote();
   if (session) renderChat();
   else renderSetup();
 }
@@ -641,6 +945,10 @@ async function callTutor({ forceDemo = false, authRetry = false } = {}) {
       authToken: auth.enabled() ? await auth.accessToken({ forceRefresh: authRetry }) : '',
       signal: app.controller.signal,
     });
+    if (result.usage && app.me) {
+      app.me.usedToday = result.usage.used;
+      renderUsageNote();
+    }
     return saveTutorMessage({ ...result, opening: isOpening });
   } catch (err) {
     if (err?.code === 'aborted') return null;
@@ -657,7 +965,16 @@ async function callTutor({ forceDemo = false, authRetry = false } = {}) {
       showAuthScreen({ info: 'Sua sessão expirou. Entre de novo para continuar — sua conversa ficou salva.' });
       return null;
     }
-    if (err?.code === 'access_code') {
+    if (err?.code === 'plan_limit') {
+      if (app.me) app.me.usedToday = app.me.dailyMessages;
+      renderUsageNote();
+      showError(message);
+    } else if (err?.code === 'plan_persona') {
+      store.updateSettings({ persona: 'gentil' });
+      refreshMe();
+      renderPersonaSwitches();
+      showError(`${message} Voltei para a tutora Gentil: toque em "Tentar de novo".`, { allowDemo: false });
+    } else if (err?.code === 'access_code') {
       showError(`${message} Vá em Ajustes → Inteligência artificial.`);
     } else if (err?.code === 'ai_not_configured') {
       app.server.mode = 'demo';
@@ -794,7 +1111,7 @@ function stopTalk() {
 
 function speechOpts() {
   const { speechRate, voiceName } = store.getSettings();
-  return { rate: speechRate, voiceName };
+  return { rate: speechRate * voice.defaultRate(), voiceName };
 }
 
 /** A tutora fala os trechos e depois (se for o caso) a escuta recomeça. */
@@ -976,8 +1293,10 @@ function renderProgress() {
     ['Dias praticados', p.daysPracticed],
     ['Sequência atual', `${p.streak} dia${p.streak === 1 ? '' : 's'}`],
   ];
+  const full = fullReportAllowed();
+  const shown = full ? stats : stats.slice(0, 4);
   $('#stats').replaceChildren(
-    ...stats.map(([label, value]) => el('div', { class: 'stat' }, el('span', { class: 'stat-value', text: String(value) }), el('span', { class: 'stat-label', text: label }))),
+    ...shown.map(([label, value]) => el('div', { class: 'stat' }, el('span', { class: 'stat-value', text: String(value) }), el('span', { class: 'stat-label', text: label }))),
   );
 
   const max = Math.max(1, ...p.last7.map((d) => d.count));
@@ -999,7 +1318,17 @@ function renderProgress() {
 
   const topics = Object.entries(p.topics).sort((a, b) => b[1] - a[1]);
   $('#topic-stats').replaceChildren(
-    ...(topics.length
+    ...(!full
+      ? [
+          el(
+            'p',
+            { class: 'card upsell' },
+            el('strong', { text: 'Relatório completo no Premium. ' }),
+            'Taxa de acerto, repetições certas, sequência de dias e temas praticados. ',
+            el('a', { href: '#/planos', text: 'Conhecer os planos' }),
+          ),
+        ]
+      : topics.length
       ? [el('h2', { text: 'Temas praticados' }), el('ul', { class: 'chips' }, topics.map(([t, n]) => el('li', { class: 'chip', text: `${t} · ${n}` })))]
       : []),
   );
@@ -1108,6 +1437,7 @@ function finishOnboarding() {
 
 function renderProfile() {
   renderAccount();
+  renderPlanCard();
   const onboarding = needsOnboarding();
   $('#onboarding-intro').hidden = !onboarding;
   $('#onboarding-done').hidden = !onboarding;
@@ -1454,6 +1784,7 @@ async function startAccount(user) {
     if (!store.getProfile().name && user.name) store.updateProfile({ name: user.name });
     // Primeira vez nesta conta: leva para a personalização (perfil, tutora, aparência).
     store.updateProfile({ onboarded: false });
+    if (app.site?.branding?.defaultAccent) store.updateSettings({ accent: app.site.branding.defaultAccent });
     const legacy = store.legacyData();
     if (legacy) {
       store.mergeIn(legacy);
@@ -1477,7 +1808,9 @@ function showApp() {
   $('#app-header').hidden = false;
   $('#main').hidden = false;
   app.ready = true;
+  applySite();
   applyAppearance();
+  refreshMe();
   renderAvatars();
   applyInputMode();
   renderModeBadge();
@@ -1494,7 +1827,11 @@ function showAuthScreen({ error = '', info = '', recovery = false } = {}) {
   $('#main').hidden = true;
   $('#auth-screen').hidden = false;
   applyAppearance();
-  document.title = 'Entrar · Papo Fluente';
+  document.title = 'Papo Fluente — pratique inglês conversando';
+  applySite();
+  // Visitante sem preferências salvas: usa a cor padrão do site.
+  if (!store.savedAt() && app.site?.branding?.defaultAccent === 'roxo') document.documentElement.setAttribute('data-accent', 'roxo');
+  renderLanding();
   const list = auth.providers();
   for (const btn of $$('[data-provider]')) btn.hidden = !list.includes(btn.dataset.provider);
   $('#auth-email-block').hidden = !list.includes('email');
@@ -1504,7 +1841,12 @@ function showAuthScreen({ error = '', info = '', recovery = false } = {}) {
   $('#auth-error').textContent = error;
   $('#auth-info').textContent = info;
   authBusy(false);
-  $('#h-auth').focus();
+  if (error || info || recovery) {
+    $('#auth-card').scrollIntoView({ block: 'start' });
+    $('#h-auth').focus({ preventScroll: true });
+  } else {
+    $('#lp-title').focus({ preventScroll: true });
+  }
 }
 
 function setAuthMode(mode) {
@@ -1520,7 +1862,7 @@ function setAuthMode(mode) {
 }
 
 function authBusy(on, label) {
-  for (const b of $$('#auth-screen button')) b.disabled = on;
+  for (const b of $$('#auth-card button')) b.disabled = on;
   if (on && label) $('#auth-submit').textContent = label;
   if (!on) setAuthMode(authMode);
 }
@@ -1656,6 +1998,7 @@ function leaveAccount(info) {
   stopTalk();
   app.controller?.abort();
   app.sessionId = null;
+  app.me = null;
   clearTimeout(cloud.timer);
   clearTimeout(cloud.retryTimer);
   Object.assign(cloud, { pending: false, failed: false, inFlight: null, lastOk: null });
@@ -1705,11 +2048,14 @@ async function init() {
   bindSettings();
   bindProfile();
   bindAuth();
+  bindLanding();
+  bindLeadDialog();
   window.addEventListener('hashchange', () => {
     if (app.ready) route();
   });
 
   app.server = await fetchServerConfig();
+  app.site = app.server.site;
   // Offline: lembra que este app usa login, para abrir a conta salva no aparelho.
   if (app.server.reachable) cacheAuthConfig(app.server.auth);
   const authCfg = app.server.reachable ? app.server.auth : cachedAuthConfig();

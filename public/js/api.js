@@ -29,10 +29,11 @@ export async function fetchServerConfig() {
               canDeleteAccount: Boolean(data.auth.canDeleteAccount),
             }
           : null,
+      site: data.site && typeof data.site === 'object' && data.site.plans ? data.site : null,
       reachable: true,
     };
   } catch {
-    return { mode: 'demo', providerHost: null, model: null, accessCodeRequired: false, auth: null, reachable: false };
+    return { mode: 'demo', providerHost: null, model: null, accessCodeRequired: false, auth: null, site: null, reachable: false };
   }
 }
 
@@ -78,5 +79,39 @@ export async function sendToTutor({ level, persona, adultConfirmed, topic, messa
     correctedSentence: typeof data.correctedSentence === 'string' ? data.correctedSentence : '',
     source: 'ai',
     model: typeof data.model === 'string' ? data.model : '',
+    usage: data.usage && typeof data.usage.used === 'number' ? data.usage : null,
   };
+}
+
+/** Plano, limites e uso de hoje da conta logada (ou null se não deu). */
+export async function fetchMe(authToken) {
+  try {
+    const res = await fetch('/api/account', { headers: { Accept: 'application/json', Authorization: `Bearer ${authToken}` }, cache: 'no-store' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+/** Ações públicas do site: { action: 'quote' | 'lead', ... }. Lança ApiError com mensagem em português. */
+export async function siteAction(body) {
+  let res;
+  try {
+    res = await fetch('/api/site', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError('Sem conexão. Verifique sua internet e tente de novo.', { code: 'network' });
+  }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* corpo inválido */
+  }
+  if (!res.ok) throw new ApiError(data?.error?.message || `Erro ${res.status}.`, { code: data?.error?.code || 'http', status: res.status });
+  return data;
 }

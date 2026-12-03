@@ -105,15 +105,46 @@ export function listEnglishVoices() {
   return window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('en'));
 }
 
+/* Padrões definidos no Painel do Administrador (sotaque, gênero, preferir vozes naturais). */
+const defaults = { accent: 'en-US', gender: 'female', rate: 1, preferNatural: true };
+
+export function configureDefaults(v = {}) {
+  if (v.accent === 'en-US' || v.accent === 'en-GB') defaults.accent = v.accent;
+  if (['female', 'male', 'any'].includes(v.gender)) defaults.gender = v.gender;
+  if (typeof v.rate === 'number' && v.rate >= 0.6 && v.rate <= 1.3) defaults.rate = v.rate;
+  if (typeof v.preferNatural === 'boolean') defaults.preferNatural = v.preferNatural;
+}
+
+export const defaultRate = () => defaults.rate;
+
+const NATURAL_RE = /natural|neural|online|premium|enhanced|aprimorad/i;
+const FEMALE_RE = /female|woman|samantha|ava|allison|susan|zira|aria|jenny|emma|libby|sonia|serena|karen|moira|tessa|victoria|joanna|salli|kendra|kimberly|ivy|michelle|ana|francisca|luciana|maria|vitoria|thalita|camila|google us english|google uk english female/i;
+const MALE_RE = /male|man|daniel|alex|fred|david|mark|guy|davis|tony|ryan|thomas|oliver|arthur|george|matthew|joey|justin|antonio|donato|fabio|julio|ricardo|google uk english male/i;
+
+function score(v, lang) {
+  let n = 0;
+  const vl = (v.lang || '').replace('_', '-');
+  if (vl.toLowerCase() === lang.toLowerCase()) n += 8;
+  if (defaults.preferNatural && NATURAL_RE.test(v.name)) n += 6;
+  if (defaults.gender === 'female' && FEMALE_RE.test(v.name) && !MALE_RE.test(v.name)) n += 4;
+  if (defaults.gender === 'male' && MALE_RE.test(v.name)) n += 4;
+  if (v.localService === false) n += 1; // vozes online costumam soar melhor
+  return n;
+}
+
+function best(list, lang) {
+  return [...list].sort((a, b) => score(b, lang) - score(a, lang))[0] || null;
+}
+
 function voiceFor(lang, preferredName) {
   const voices = window.speechSynthesis.getVoices();
   const base = lang.slice(0, 2).toLowerCase();
   if (base === 'en') {
     const en = voices.filter((v) => v.lang?.toLowerCase().startsWith('en'));
-    return en.find((v) => v.name === preferredName) || en.find((v) => v.lang === 'en-US') || en[0] || null;
+    return en.find((v) => v.name === preferredName) || best(en, defaults.accent);
   }
   const same = voices.filter((v) => v.lang?.toLowerCase().replace('_', '-').startsWith(base));
-  return same.find((v) => v.lang?.toLowerCase().replace('_', '-') === lang.toLowerCase()) || same[0] || null;
+  return best(same, lang);
 }
 
 export function onVoicesChanged(cb) {

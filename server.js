@@ -12,7 +12,8 @@ const PUBLIC_DIR = resolve(ROOT, 'public');
 const MAX_BODY = 64 * 1024;
 
 loadDotEnv(join(ROOT, '.env'));
-const { handleChat, handleConfig, handleDeleteAccount } = await import('./lib/handlers.js');
+const { handleChat, handleConfig, handleDeleteAccount, handleMe, handleSite } = await import('./lib/handlers.js');
+const { handleAdmin } = await import('./lib/admin.js');
 const { publicConfig } = await import('./lib/config.js');
 
 const MIME = {
@@ -122,7 +123,7 @@ const server = createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/config') {
       if (req.method !== 'GET') return send(res, 405, { error: { code: 'method', message: 'Use GET.' } });
-      const r = handleConfig();
+      const r = await handleConfig();
       return send(res, r.status, r.body, r.headers);
     }
     if (url.pathname === '/api/chat') {
@@ -141,8 +142,35 @@ const server = createServer(async (req, res) => {
       return send(res, r.status, r.body, r.headers);
     }
     if (url.pathname === '/api/account') {
-      if (req.method !== 'DELETE') return send(res, 405, { error: { code: 'method', message: 'Use DELETE.' } });
+      if (req.method === 'GET') {
+        const r = await handleMe({ headers: req.headers });
+        return send(res, r.status, r.body, r.headers);
+      }
+      if (req.method !== 'DELETE') return send(res, 405, { error: { code: 'method', message: 'Use GET ou DELETE.' } });
       const r = await handleDeleteAccount({ headers: req.headers });
+      return send(res, r.status, r.body, r.headers);
+    }
+    if (url.pathname === '/api/site' || (url.pathname === '/api/admin' && req.method === 'POST')) {
+      if (req.method !== 'POST') return send(res, 405, { error: { code: 'method', message: 'Use POST.' } });
+      if (!String(req.headers['content-type'] || '').includes('application/json')) {
+        return send(res, 415, { error: { code: 'content_type', message: 'Envie JSON.' } });
+      }
+      let body;
+      try {
+        body = JSON.parse(await readBody(req));
+      } catch (err) {
+        if (err.status === 413) return send(res, 413, { error: { code: 'too_large', message: 'Conteúdo grande demais.' } });
+        return send(res, 400, { error: { code: 'invalid_json', message: 'JSON inválido.' } });
+      }
+      const r =
+        url.pathname === '/api/site'
+          ? await handleSite({ body, headers: req.headers, ip: clientIp(req) })
+          : await handleAdmin({ method: 'POST', body, headers: req.headers });
+      return send(res, r.status, r.body, r.headers);
+    }
+    if (url.pathname === '/api/admin') {
+      if (req.method !== 'GET') return send(res, 405, { error: { code: 'method', message: 'Use GET ou POST.' } });
+      const r = await handleAdmin({ method: 'GET', query: Object.fromEntries(url.searchParams), headers: req.headers });
       return send(res, r.status, r.body, r.headers);
     }
     if (url.pathname.startsWith('/api/')) {
