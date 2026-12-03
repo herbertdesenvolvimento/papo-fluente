@@ -450,6 +450,10 @@ function renderLanding() {
   } else {
     $('#lp-sub').textContent = 'Converse em voz alta com uma tutora de inteligência artificial e receba correções explicadas em português.';
   }
+  if (site) {
+    const p = site.plans.premium;
+    $('#lp-compare-price').textContent = p.priceYear ? `Grátis, ou ${formatBRL(p.priceYear / 12)}/mês no anual` : 'Grátis';
+  }
   const plansSection = $('#lp-planos');
   plansSection.hidden = !site;
   for (const a of $$('a[href="#lp-planos"]')) a.hidden = !site;
@@ -485,11 +489,50 @@ function scrollAndFocus(target, focusEl) {
 function openAuth(mode) {
   if ($('#auth-email-block').hidden === false) setAuthMode(mode);
   $('#h-auth').textContent = mode === 'signup' ? 'Crie sua conta grátis' : 'Entre no Papo Fluente';
+  $('#auth-sub').textContent =
+    mode === 'signup'
+      ? 'Leva menos de 1 minuto. Sem cartão de crédito.'
+      : 'Seu progresso, perfil e personalização ficam salvos na sua conta, em qualquer aparelho.';
+  showAuthDialog();
   const target = !$('#auth-email-block').hidden ? (mode === 'signup' ? $('#auth-name') : $('#auth-email')) : $('#h-auth');
-  scrollAndFocus($('#auth-card'), target);
+  target.focus();
+}
+
+function showAuthDialog() {
+  const d = $('#auth-dialog');
+  if (!d.open) d.showModal();
+}
+
+/** Mostra "Entrar/Começar" para visitantes ou "Abrir o app" para quem já entrou. */
+function setLandingMember(user) {
+  for (const n of $$('#auth-screen [data-guest]')) n.hidden = Boolean(user);
+  for (const n of $$('#auth-screen [data-member]')) n.hidden = !user;
+  if (user) $('#lp-member-email').textContent = user.email || 'sua conta';
+}
+
+/** Barra fixa de cadastro no celular: aparece quando o botão principal sai da tela. */
+let stickyObserver = null;
+function watchSticky() {
+  if (stickyObserver || !('IntersectionObserver' in window)) return;
+  const bar = $('#lp-sticky');
+  stickyObserver = new IntersectionObserver(([entry]) => {
+    bar.hidden = entry.isIntersecting || $('#auth-screen').hidden;
+  });
+  stickyObserver.observe($('.lp-cta-row'));
 }
 
 function bindLanding() {
+  $('#auth-close').addEventListener('click', () => $('#auth-dialog').close());
+  $('#auth-dialog').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.close(); // toque fora da janela
+  });
+  for (const a of $$('[data-open-app]')) {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      history.pushState(null, '', `${location.pathname}#/inicio`);
+      showApp();
+    });
+  }
   for (const btn of $$('[data-auth-open]')) {
     btn.addEventListener('click', () => openAuth(btn.dataset.authOpen));
   }
@@ -1804,6 +1847,8 @@ let authMode = 'login'; // 'login' | 'signup'
 
 function showApp() {
   $('#boot').hidden = true;
+  if ($('#auth-dialog').open) $('#auth-dialog').close();
+  $('#lp-sticky').hidden = true;
   $('#auth-screen').hidden = true;
   $('#app-header').hidden = false;
   $('#main').hidden = false;
@@ -1820,8 +1865,10 @@ function showApp() {
   route();
 }
 
-function showAuthScreen({ error = '', info = '', recovery = false } = {}) {
+function showAuthScreen({ error = '', info = '', recovery = false, member = null } = {}) {
   app.ready = false;
+  setLandingMember(member);
+  watchSticky();
   $('#boot').hidden = true;
   $('#app-header').hidden = true;
   $('#main').hidden = true;
@@ -1841,10 +1888,11 @@ function showAuthScreen({ error = '', info = '', recovery = false } = {}) {
   $('#auth-error').textContent = error;
   $('#auth-info').textContent = info;
   authBusy(false);
-  if (error || info || recovery) {
-    $('#auth-card').scrollIntoView({ block: 'start' });
-    $('#h-auth').focus({ preventScroll: true });
+  if (!member && (error || info || recovery)) {
+    showAuthDialog();
+    $('#h-auth').focus();
   } else {
+    if ($('#auth-dialog').open) $('#auth-dialog').close();
     $('#lp-title').focus({ preventScroll: true });
   }
 }
@@ -1870,6 +1918,8 @@ function authBusy(on, label) {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 async function enterApp(user) {
+  if ($('#auth-dialog').open) $('#auth-dialog').close();
+  if (!/^#\/\w/.test(location.hash)) history.replaceState(null, '', `${location.pathname}#/inicio`);
   $('#boot').hidden = false;
   $('#auth-screen').hidden = true;
   const note = await startAccount(user);
@@ -2003,8 +2053,9 @@ function leaveAccount(info) {
   clearTimeout(cloud.retryTimer);
   Object.assign(cloud, { pending: false, failed: false, inFlight: null, lastOk: null });
   store.forgetLocalCopy();
-  history.replaceState(null, '', `${location.pathname}#/inicio`);
-  showAuthScreen({ info });
+  history.replaceState(null, '', location.pathname);
+  showAuthScreen();
+  toast(info);
 }
 
 function renderAccount() {
@@ -2050,9 +2101,15 @@ async function init() {
   bindAuth();
   bindLanding();
   bindLeadDialog();
-  window.addEventListener('hashchange', () => {
-    if (app.ready) route();
-  });
+  const onAddress = () => {
+    const inApp = /^#\/\w/.test(location.hash);
+    const user = auth.enabled() ? auth.currentUser() : null;
+    if (app.ready && !inApp && user) showAuthScreen({ member: user });
+    else if (app.ready) route();
+    else if (inApp && user) showApp();
+  };
+  window.addEventListener('hashchange', onAddress);
+  window.addEventListener('popstate', onAddress);
 
   app.server = await fetchServerConfig();
   app.site = app.server.site;
@@ -2085,6 +2142,10 @@ async function init() {
     return;
   }
   const note = await startAccount(session.user);
+  if (!back.type && !/^#\/\w/.test(location.hash)) {
+    showAuthScreen({ member: session.user });
+    return;
+  }
   showApp();
   if (back.type === 'signup') toast('E-mail confirmado. Bem-vindo(a)!');
   else if (note) toast(note);

@@ -157,7 +157,21 @@ export async function consumeRedirect() {
   if (errorDesc) {
     clean();
     const code = params.get('error_code') || query.get('error_code') || '';
-    const msg = code === 'otp_expired' ? 'Este link expirou ou já foi usado. Peça um novo.' : 'O login não foi concluído. Tente de novo.';
+    let provider = '';
+    try {
+      provider = sessionStorage.getItem('papo-fluente:last-provider') || '';
+      sessionStorage.removeItem('papo-fluente:last-provider');
+    } catch {
+      /* ignora */
+    }
+    const names = { google: 'Google', facebook: 'Facebook', azure: 'Microsoft' };
+    console.warn('[login] retorno com erro:', code, errorDesc);
+    const msg =
+      code === 'otp_expired'
+        ? 'Este link expirou ou já foi usado. Peça um novo.'
+        : names[provider]
+          ? `Não foi possível entrar com ${names[provider]} agora. Tente de novo em alguns minutos ou entre de outra forma (e-mail ou outro botão).`
+          : 'O login não foi concluído. Tente de novo.';
     return { type: 'error', error: msg };
   }
   if (!params.get('access_token')) return { type: null };
@@ -208,6 +222,11 @@ export async function accessToken({ forceRefresh = false } = {}) {
 
 export function signInWithProvider(provider) {
   const params = new URLSearchParams({ provider, redirect_to: appUrl() });
+  try {
+    sessionStorage.setItem('papo-fluente:last-provider', provider);
+  } catch {
+    /* ignora */
+  }
   if (provider === 'azure') params.set('scopes', 'email');
   location.assign(`${cfg.url}/auth/v1/authorize?${params}`);
 }

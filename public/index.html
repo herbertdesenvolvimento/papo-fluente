@@ -19,45 +19,241 @@
 
     <p id="boot" class="boot" role="status">Carregando…</p>
 
-    <!-- PÁGINA INICIAL (visitantes) com login e cadastro -->
+    <!-- PÁGINA INICIAL (landing page). Visitantes: cadastro e login; quem já entrou: "Abrir o app". -->
     <div id="auth-screen" class="landing" hidden>
-      <header class="land-top">
-        <a class="brand" href="/" aria-label="Papo Fluente, página inicial">
-          <img src="/icons/icon.svg" alt="" width="32" height="32" />
-          <span>Papo Fluente</span>
-        </a>
-        <nav class="land-nav" aria-label="Seções da página">
-          <a href="#lp-como" data-scroll>Como funciona</a>
-          <a href="#lp-planos" data-scroll>Planos</a>
-          <a href="#lp-faq" data-scroll>Dúvidas</a>
-        </nav>
-        <div class="land-actions">
-          <button type="button" class="btn btn-ghost btn-sm" data-auth-open="login">Entrar</button>
-          <button type="button" class="btn btn-primary btn-sm" data-auth-open="signup">Criar conta</button>
+      <header class="land-top" id="land-top">
+        <div class="land-top-inner">
+          <a class="brand" href="/" aria-label="Papo Fluente, página inicial">
+            <img src="/icons/icon.svg" alt="" width="32" height="32" />
+            <span>Papo Fluente</span>
+          </a>
+          <nav class="land-nav" aria-label="Seções da página">
+            <a href="#lp-como" data-scroll>Como funciona</a>
+            <a href="#lp-planos" data-scroll>Planos</a>
+            <a href="#lp-faq" data-scroll>Dúvidas</a>
+          </nav>
+          <div class="land-actions" data-guest>
+            <button type="button" class="btn btn-ghost btn-sm" data-auth-open="login">Entrar</button>
+            <button type="button" class="btn btn-primary btn-sm" data-auth-open="signup">Começar grátis</button>
+          </div>
+          <div class="land-actions" data-member hidden>
+            <a class="btn btn-primary btn-sm" href="#/inicio" data-open-app>Abrir o app</a>
+          </div>
         </div>
       </header>
       <p class="announce" id="lp-announce" role="status" hidden></p>
 
       <main class="land-main" id="land-main">
-        <section class="land-hero" aria-labelledby="lp-title">
-          <div class="land-hero-text">
-            <p class="eyebrow">Inglês para brasileiros, com inteligência artificial</p>
-            <h1 id="lp-title" tabindex="-1">Fale inglês de verdade, sem medo de errar.</h1>
-            <p class="lead" id="lp-sub"></p>
-            <div class="row wrap">
-              <button type="button" class="btn btn-primary btn-lg" id="lp-cta" data-auth-open="signup">Começar grátis</button>
-              <a class="btn btn-ghost btn-lg" href="#lp-planos" data-scroll>Ver planos</a>
+        <!-- 1. HERO -->
+        <section class="lp-hero" aria-labelledby="lp-title">
+          <div class="lp-hero-text">
+            <p class="lp-pill"><span aria-hidden="true">🎙️</span> Feito para brasileiros que travam na hora de falar</p>
+            <h1 id="lp-title" tabindex="-1">Destrave seu inglês conversando em voz alta, sem vergonha de errar.</h1>
+            <p class="lp-lead" id="lp-sub"></p>
+            <div class="lp-cta-row">
+              <button type="button" class="btn btn-primary btn-xl" id="lp-cta" data-auth-open="signup" data-guest>Começar grátis agora</button>
+              <a class="btn btn-primary btn-xl" href="#/inicio" data-open-app data-member hidden>Continuar praticando</a>
+              <a class="btn btn-ghost btn-xl" href="#lp-demo" data-scroll>Ver como funciona</a>
             </div>
-            <ul class="trust">
-              <li>Sem cartão para começar</li>
-              <li>Correções explicadas em português</li>
-              <li>Funciona no celular e no computador</li>
+            <ul class="lp-micro" aria-label="Sem riscos">
+              <li>Sem cartão de crédito</li>
+              <li>Pratique todos os dias de graça</li>
+              <li>Celular ou computador</li>
             </ul>
+            <p class="lp-member-note" data-member hidden>Você já está conectado como <strong id="lp-member-email"></strong>.</p>
           </div>
 
-          <section class="auth-card" id="auth-card" aria-labelledby="h-auth">
-            <h2 id="h-auth" tabindex="-1">Entre no Papo Fluente</h2>
-            <p class="muted small" id="auth-sub">Seu progresso, perfil e personalização ficam salvos na sua conta, em qualquer aparelho.</p>
+          <!-- Celular com uma conversa de exemplo -->
+          <div class="lp-phone-wrap" aria-hidden="true">
+            <div class="lp-phone">
+              <div class="lp-phone-top"><span class="lp-dot"></span> Tutora Gentil · ao vivo</div>
+              <div class="lp-chat">
+                <p class="lp-msg tutor" lang="en">Hi! What did you do last weekend?</p>
+                <p class="lp-msg me" lang="en">I go to the beach with my friends.</p>
+                <div class="lp-fix">
+                  <p class="lp-fix-title">✏️ Correção</p>
+                  <p><s>I go</s> → <strong lang="en">I went</strong></p>
+                  <p class="lp-fix-why">Foi no fim de semana passado, então o verbo vai para o passado: <em>go → went</em>.</p>
+                </div>
+                <p class="lp-msg tutor" lang="en">Nice! Which beach did you go to?</p>
+                <div class="lp-wave"><span></span><span></span><span></span><span></span><span></span> <em>Fale sua resposta…</em></div>
+              </div>
+            </div>
+            <p class="lp-float lp-float-a">🎙️ Responde falando</p>
+            <p class="lp-float lp-float-b">🇧🇷 Explica em português</p>
+          </div>
+        </section>
+
+        <!-- 2. FAIXA DE CONFIANÇA -->
+        <ul class="lp-trust" aria-label="Por que confiar">
+          <li><strong>24 horas</strong><span>a tutora nunca desmarca</span></li>
+          <li><strong>Do básico ao avançado</strong><span>se ajusta ao seu nível</span></li>
+          <li><strong>Sem anúncios</strong><span>e sem rastreadores</span></li>
+          <li><strong>LGPD</strong><span>apague seus dados quando quiser</span></li>
+        </ul>
+
+        <!-- 3. PROBLEMA -->
+        <section class="lp-section lp-pain" aria-labelledby="h-dor">
+          <p class="lp-kicker">Isso parece com você?</p>
+          <h2 id="h-dor">Você entende inglês… mas trava na hora de falar.</h2>
+          <ul class="lp-pain-list">
+            <li><span aria-hidden="true">😶</span><p><strong>Dá branco na conversa.</strong> Você sabe as palavras, mas elas não saem na hora.</p></li>
+            <li><span aria-hidden="true">😳</span><p><strong>Vergonha de errar na frente dos outros.</strong> Em aula em grupo, você prefere ficar calado.</p></li>
+            <li><span aria-hidden="true">⏰</span><p><strong>Falta tempo e dinheiro.</strong> Aula particular é cara e tem hora marcada.</p></li>
+          </ul>
+          <p class="lp-bridge">A fluência vem de <strong>falar muito, errar sem medo e corrigir na hora</strong>. É exatamente isso que o Papo Fluente faz com você, todos os dias.</p>
+        </section>
+
+        <!-- 4. COMO FUNCIONA -->
+        <section class="lp-section" id="lp-como" aria-labelledby="h-como">
+          <p class="lp-kicker">Como funciona</p>
+          <h2 id="h-como">Três passos, cinco minutos por dia.</h2>
+          <ol class="steps">
+            <li><strong>Escolha um tema</strong><span>Viagem, trabalho, entrevista de emprego, restaurante… ou conversa livre, no seu nível.</span></li>
+            <li><strong>Converse em voz alta</strong><span>Toque no microfone e fale. A tutora responde falando, como uma pessoa de verdade.</span></li>
+            <li><strong>Corrija e repita</strong><span>Cada erro vem explicado em português, e você repete a frase certa até sair natural.</span></li>
+          </ol>
+        </section>
+
+        <!-- 5. DEMONSTRAÇÃO -->
+        <section class="lp-section lp-demo" id="lp-demo" aria-labelledby="h-demo">
+          <div>
+            <p class="lp-kicker">Correção de verdade, não só “good job”</p>
+            <h2 id="h-demo">Você entende o porquê de cada erro.</h2>
+            <p class="lp-text">A tutora não interrompe a conversa a cada palavra: ela responde ao que você disse e, logo abaixo, mostra o que melhorar, com uma explicação curta em português. Depois pede para você repetir.</p>
+            <ul class="lp-checks">
+              <li>Gramática, vocabulário e frases que soam naturais</li>
+              <li>Pronúncia treinada pela repetição em voz alta</li>
+              <li>Prefere digitar? O teclado está sempre disponível</li>
+            </ul>
+          </div>
+          <div class="lp-demo-card" aria-label="Exemplo de correção">
+            <p class="lp-demo-label">Exemplo</p>
+            <p class="lp-msg me" lang="en">I have 25 years and I work with sales.</p>
+            <div class="lp-fix">
+              <p class="lp-fix-title">✏️ 2 correções</p>
+              <p><s>I have 25 years</s> → <strong lang="en">I'm 25 years old</strong></p>
+              <p class="lp-fix-why">Em inglês a idade usa o verbo <em>to be</em>, não <em>to have</em>.</p>
+              <p><s>work with sales</s> → <strong lang="en">work in sales</strong></p>
+              <p class="lp-fix-why">Para área de trabalho, usamos <em>in</em>.</p>
+            </div>
+            <p class="lp-repeat">🔁 Agora repita: <strong lang="en">“I'm 25 years old and I work in sales.”</strong></p>
+          </div>
+        </section>
+
+        <!-- 6. BENEFÍCIOS -->
+        <section class="lp-section" aria-labelledby="h-benef">
+          <p class="lp-kicker">Por que funciona</p>
+          <h2 id="h-benef">Tudo o que faltava para você finalmente falar.</h2>
+          <ul class="features">
+            <li><span class="lp-ico" aria-hidden="true">🎙️</span><strong>Conversa por voz</strong><span>Você fala, ela ouve e responde em voz alta. Treino real de listening e speaking.</span></li>
+            <li><span class="lp-ico" aria-hidden="true">🧠</span><strong>Explicações em português</strong><span>Sem decoreba: você entende a regra no momento em que erra.</span></li>
+            <li><span class="lp-ico" aria-hidden="true">🙈</span><strong>Zero julgamento</strong><span>Erre quantas vezes quiser. Ninguém está olhando.</span></li>
+            <li><span class="lp-ico" aria-hidden="true">🕐</span><strong>Na hora que você puder</strong><span>No ônibus, no almoço ou antes de dormir. Sem agendar nada.</span></li>
+            <li><span class="lp-ico" aria-hidden="true">📈</span><strong>Progresso visível</strong><span>Sequência de dias, temas praticados e evolução dos acertos.</span></li>
+            <li><span class="lp-ico" aria-hidden="true">🎯</span><strong>Temas do seu dia a dia</strong><span>Viagem, trabalho, entrevistas, compras… ou o tema que você inventar.</span></li>
+          </ul>
+        </section>
+
+        <!-- 7. TUTORAS -->
+        <section class="lp-section" aria-labelledby="h-tutoras">
+          <p class="lp-kicker">Escolha o seu estilo</p>
+          <h2 id="h-tutoras">Duas tutoras, duas personalidades.</h2>
+          <div class="lp-tutors">
+            <article class="lp-tutor gentil">
+              <p class="lp-tutor-tag">Para todos</p>
+              <h3>Gentil</h3>
+              <p>Paciente e encorajadora. Comemora cada acerto e corrige com carinho. Perfeita para perder o medo de falar.</p>
+              <p class="lp-quote" lang="en">“Great job! Just a small fix: we say <em>I went</em>, not <em>I go</em>. Try again?”</p>
+            </article>
+            <article class="lp-tutor desbocada">
+              <p class="lp-tutor-tag">Premium · 18+</p>
+              <h3>Desbocada</h3>
+              <p>Sarcástica, cheia de gírias e palavrões, zoa seus erros sem dó, e corrige com o mesmo cuidado. Para quem aprende rindo.</p>
+              <p class="lp-quote" lang="en">“Dude, <em>I go</em> to the beach <em>yesterday</em>? Time travel much? It's <em>I went</em>. Again!”</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- 8. COMPARAÇÃO -->
+        <section class="lp-section" aria-labelledby="h-compara">
+          <p class="lp-kicker">Compare</p>
+          <h2 id="h-compara">Mais prática de conversa, sem pesar no bolso.</h2>
+          <div class="table-scroll">
+            <table class="lp-compare">
+              <thead>
+                <tr><th scope="col"><span class="visually-hidden">Item</span></th><th scope="col" class="lp-us">Papo Fluente</th><th scope="col">Curso em grupo</th><th scope="col">Aula particular</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Quanto você fala por aula</th><td class="lp-us">O tempo todo</td><td>Poucos minutos</td><td>Bastante</td></tr>
+                <tr><th scope="row">Horário</th><td class="lp-us">Quando quiser, 24h</td><td>Fixo</td><td>Agendado</td></tr>
+                <tr><th scope="row">Vergonha de errar</th><td class="lp-us">Nenhuma</td><td>Alta</td><td>Média</td></tr>
+                <tr><th scope="row">Correção explicada em português</th><td class="lp-us">Em toda frase</td><td>Às vezes</td><td>Depende do professor</td></tr>
+                <tr><th scope="row">Preço</th><td class="lp-us" id="lp-compare-price">Grátis ou Premium</td><td>Mensalidade</td><td>Por aula</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 9. PLANOS -->
+        <section class="lp-section" id="lp-planos" aria-labelledby="h-planos-lp">
+          <p class="lp-kicker">Planos</p>
+          <h2 id="h-planos-lp">Comece grátis. Evolua quando quiser.</h2>
+          <p class="lp-text">Sem fidelidade e sem cartão para começar. O plano anual sai bem mais em conta.</p>
+          <div class="seg cycle-toggle" role="radiogroup" aria-label="Forma de pagamento" data-cycle-toggle="lp"></div>
+          <div class="plans" id="lp-plans"></div>
+        </section>
+
+        <!-- 10. DÚVIDAS -->
+        <section class="lp-section" id="lp-faq" aria-labelledby="h-faq">
+          <p class="lp-kicker">Dúvidas frequentes</p>
+          <h2 id="h-faq">Ainda em dúvida? A gente responde.</h2>
+          <div class="faq">
+            <details><summary>Preciso pagar para começar?</summary><p>Não. O plano Basic é gratuito para sempre e você pode praticar todos os dias, sem cartão de crédito.</p></details>
+            <details><summary>Meu inglês é bem básico. Serve para mim?</summary><p>Serve. Você escolhe o nível (do básico ao avançado) e a tutora usa frases do seu tamanho, explicando tudo em português.</p></details>
+            <details><summary>Preciso falar ou posso digitar?</summary><p>Os dois. Falar em voz alta é o melhor treino para a pronúncia, mas o teclado está sempre disponível.</p></details>
+            <details><summary>Funciona no celular?</summary><p>Sim. Abra no navegador do celular e, se quiser, instale na tela inicial como um aplicativo. Sem baixar nada da loja.</p></details>
+            <details><summary>A IA substitui um professor?</summary><p>Ela é a parceira de conversa que sempre faltou: disponível a qualquer hora para você praticar muito. Ela complementa (ou substitui) o estudo, dependendo do seu objetivo.</p></details>
+            <details><summary>Posso cancelar o Premium?</summary><p>Sim, quando quiser, sem multa. Você volta para o plano Basic e mantém todo o seu histórico.</p></details>
+            <details><summary>O que acontece com os meus dados?</summary><p>Ficam na sua conta e só você vê suas conversas. Você pode exportar ou apagar tudo a qualquer momento. Veja a <a href="/privacidade.html">Política de Privacidade</a>.</p></details>
+          </div>
+        </section>
+
+        <!-- 11. CHAMADA FINAL -->
+        <section class="lp-final" aria-labelledby="h-final">
+          <h2 id="h-final">Sua primeira conversa em inglês começa em 1 minuto.</h2>
+          <p>Crie sua conta grátis e fale com a tutora agora mesmo.</p>
+          <button type="button" class="btn btn-xl lp-final-btn" data-auth-open="signup" data-guest>Começar grátis agora</button>
+          <a class="btn btn-xl lp-final-btn" href="#/inicio" data-open-app data-member hidden>Abrir o app</a>
+          <p class="lp-final-micro">Sem cartão · Sem fidelidade · Cancele quando quiser</p>
+        </section>
+
+        <section class="lp-section land-social" id="lp-social" aria-labelledby="h-social">
+          <h2 id="h-social">Siga o Papo Fluente</h2>
+          <ul class="social" id="lp-social-links"></ul>
+          <p class="muted" id="lp-social-soon">Em breve nas redes sociais.</p>
+        </section>
+      </main>
+
+      <footer class="land-footer">
+        <p>Papo Fluente · Sem anúncios e sem rastreadores.</p>
+        <p><a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Termos de uso</a> · <a href="/exclusao-de-dados.html">Apagar dados</a></p>
+      </footer>
+
+      <!-- Barra fixa no celular -->
+      <div class="lp-sticky" id="lp-sticky" hidden>
+        <button type="button" class="btn btn-primary btn-block" data-auth-open="signup" data-guest>Começar grátis agora</button>
+        <a class="btn btn-primary btn-block" href="#/inicio" data-open-app data-member hidden>Abrir o app</a>
+      </div>
+
+      <!-- Login e cadastro (janela) -->
+      <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="h-auth">
+        <button type="button" class="icon-btn icon-btn-sm auth-close" id="auth-close" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6 6.4 5Z"/></svg>
+        </button>
+        <section class="auth-card" id="auth-card">
+          <h2 id="h-auth" tabindex="-1">Entre no Papo Fluente</h2>
+          <p class="muted small" id="auth-sub">Seu progresso, perfil e personalização ficam salvos na sua conta, em qualquer aparelho.</p>
 
           <p id="auth-error" class="form-error" role="alert"></p>
           <p id="auth-info" class="auth-info" role="status"></p>
@@ -114,55 +310,8 @@
             </div>
             <button type="submit" class="btn btn-primary btn-lg">Salvar nova senha</button>
           </form>
-
-          </section>
         </section>
-
-        <section class="land-section" id="lp-como" aria-labelledby="h-como">
-          <h2 id="h-como">Como funciona</h2>
-          <ol class="steps">
-            <li><strong>Escolha um tema</strong><span>Viagem, trabalho, restaurante, entrevista… ou conversa livre, no seu nível.</span></li>
-            <li><strong>Converse em voz alta</strong><span>A tutora responde falando, como numa conversa de verdade.</span></li>
-            <li><strong>Aprenda com os erros</strong><span>Cada correção vem explicada em português, e você repete a frase do jeito certo.</span></li>
-          </ol>
-          <ul class="features">
-            <li><strong>Duas tutoras</strong><span>A Gentil, paciente e encorajadora, e a Desbocada (18+), sarcástica e cheia de gírias.</span></li>
-            <li><strong>Do básico ao avançado</strong><span>As respostas se ajustam ao seu nível.</span></li>
-            <li><strong>Seu progresso</strong><span>Sequência de dias, temas praticados e evolução dos acertos.</span></li>
-            <li><strong>Privacidade</strong><span>Sem anúncios e sem rastreadores. Você apaga seus dados quando quiser.</span></li>
-          </ul>
-        </section>
-
-        <section class="land-section" id="lp-planos" aria-labelledby="h-planos-lp">
-          <h2 id="h-planos-lp">Planos</h2>
-          <p class="muted">Comece de graça. Mude de plano quando quiser.</p>
-          <div class="seg cycle-toggle" role="radiogroup" aria-label="Forma de pagamento" data-cycle-toggle="lp"></div>
-          <div class="plans" id="lp-plans"></div>
-        </section>
-
-        <section class="land-section" id="lp-faq" aria-labelledby="h-faq">
-          <h2 id="h-faq">Dúvidas frequentes</h2>
-          <div class="faq">
-            <details><summary>Preciso pagar para começar?</summary><p>Não. O plano Basic é gratuito e você pode praticar todos os dias.</p></details>
-            <details><summary>Funciona no celular?</summary><p>Sim. Abra no navegador do celular e, se quiser, instale na tela inicial como um aplicativo.</p></details>
-            <details><summary>Preciso falar ou posso digitar?</summary><p>Os dois. A conversa por voz é a melhor para treinar a pronúncia, mas o teclado está sempre disponível.</p></details>
-            <details><summary>A tutora entende português?</summary><p>Ela conversa em inglês e explica as correções em português, para você entender o porquê de cada erro.</p></details>
-            <details><summary>Posso cancelar o Premium?</summary><p>Sim, quando quiser. Você volta para o plano Basic e mantém seu histórico.</p></details>
-            <details><summary>O que acontece com os meus dados?</summary><p>Eles ficam na sua conta e só você vê suas conversas. Você pode exportar ou apagar tudo a qualquer momento. Veja a <a href="/privacidade.html">Política de Privacidade</a>.</p></details>
-          </div>
-        </section>
-
-        <section class="land-section land-social" id="lp-social" aria-labelledby="h-social">
-          <h2 id="h-social">Siga o Papo Fluente</h2>
-          <ul class="social" id="lp-social-links"></ul>
-          <p class="muted" id="lp-social-soon">Em breve nas redes sociais.</p>
-        </section>
-      </main>
-
-      <footer class="land-footer">
-        <p>Papo Fluente · Sem anúncios e sem rastreadores.</p>
-        <p><a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Termos de uso</a> · <a href="/exclusao-de-dados.html">Apagar dados</a></p>
-      </footer>
+      </dialog>
     </div>
 
     <header class="topbar" id="app-header" hidden>
