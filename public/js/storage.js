@@ -19,6 +19,7 @@ const DEFAULT_SETTINGS = {
   autoSpeak: true, // no modo texto, lê as respostas em voz alta
   speechRate: 0.95,
   voiceName: '',
+  ptVoice: '', // voz em português: '' (padrão do app), 'female', 'male' ou o nome de uma voz
   forceDemo: false,
   providerConsent: false,
   accessCode: '',

@@ -1161,8 +1161,8 @@ function stopTalk() {
 }
 
 function speechOpts() {
-  const { speechRate, voiceName } = store.getSettings();
-  return { rate: speechRate * voice.defaultRate(), voiceName };
+  const { speechRate, voiceName, ptVoice } = store.getSettings();
+  return { rate: speechRate * voice.defaultRate(), voiceName, ptVoice };
 }
 
 /** A tutora fala os trechos e depois (se for o caso) a escuta recomeça. */
@@ -1643,6 +1643,32 @@ function fillVoices() {
     el('option', { value: '', text: 'Padrão do navegador' }),
     ...voices.map((v) => el('option', { value: v.name, selected: v.name === voiceName, text: `${v.name} (${v.lang})` })),
   );
+  fillPortugueseVoices();
+}
+
+const GENDER_LABEL = { female: 'feminina', male: 'masculina' };
+
+function fillPortugueseVoices() {
+  const select = $('#pt-voice-select');
+  const { ptVoice } = store.getSettings();
+  const pt = voice.listPortugueseVoices();
+  const opt = (value, text) => el('option', { value, selected: value === ptVoice, text });
+  select.replaceChildren(
+    opt('', 'Padrão do app'),
+    opt('female', 'Feminina'),
+    opt('male', 'Masculina'),
+    ...(pt.length ? [el('optgroup', { label: 'Vozes deste aparelho' }, pt.map((v) => opt(v.name, `${v.name} (${v.lang})`)))] : []),
+  );
+  const chosen = voice.portugueseVoiceFor(ptVoice);
+  const hint = $('#pt-voice-hint');
+  if (!voice.voiceSupport.output) hint.textContent = '';
+  else if (!pt.length) hint.textContent = 'Este aparelho não tem voz em português instalada. As explicações aparecem só por escrito.';
+  else {
+    const want = ['female', 'male'].includes(ptVoice) ? ptVoice : '';
+    const has = (g) => pt.some((v) => voice.voiceGender(v) === g);
+    const missing = want && !has(want) ? ` Este aparelho não tem voz ${GENDER_LABEL[want]} em português, então usamos a disponível.` : '';
+    hint.textContent = `Voz usada: ${chosen ? chosen.name : 'padrão do aparelho'}.${missing}`;
+  }
 }
 
 function renderSettings() {
@@ -1704,7 +1730,20 @@ function bindSettings() {
     $('#speech-rate-out').textContent = `${Number(e.target.value).toFixed(2)}x`;
   });
   $('#voice-select').addEventListener('change', (e) => store.updateSettings({ voiceName: e.target.value }));
-  $('#test-voice').addEventListener('click', () => speakText("Hi! Let's practice English together."));
+  $('#pt-voice-select').addEventListener('change', (e) => {
+    store.updateSettings({ ptVoice: e.target.value });
+    fillPortugueseVoices();
+  });
+  $('#test-voice').addEventListener('click', () => {
+    voice.unlockSpeech();
+    voice.speakSequence(
+      [
+        { text: "Hi! Let's practice English together.", lang: 'en-US' },
+        { text: 'E quando você errar, eu explico em português.', lang: 'pt-BR' },
+      ],
+      speechOpts(),
+    );
+  });
   $('#force-demo').addEventListener('change', (e) => {
     store.updateSettings({ forceDemo: e.target.checked });
     renderModeBadge();
@@ -2104,7 +2143,16 @@ function cacheAuthConfig(cfg) {
   }
 }
 
+/** Pedido vindo da landing (/conheca/): ?entrar=cadastro|login ou ?contato=empresa. Limpa o endereço. */
+function takeEntryRequest() {
+  const q = new URLSearchParams(location.search);
+  const want = q.get('contato') === 'empresa' ? 'empresa' : ['cadastro', 'login'].includes(q.get('entrar')) ? q.get('entrar') : '';
+  if (q.has('entrar') || q.has('contato')) history.replaceState(null, '', location.pathname + location.hash);
+  return want;
+}
+
 async function init() {
+  const entry = takeEntryRequest();
   bindPersonaSwitches();
   bindSettings();
   bindProfile();
@@ -2145,6 +2193,9 @@ async function init() {
   if (!session) {
     await providersReady;
     showAuthScreen({ error: back.error || '' });
+    if (!back.error && entry === 'cadastro') openAuth('signup');
+    else if (!back.error && entry === 'login') openAuth('login');
+    else if (entry === 'empresa') openLeadDialog();
     return;
   }
   if (back.type === 'recovery') {
@@ -2152,6 +2203,13 @@ async function init() {
     return;
   }
   const note = await startAccount(session.user);
+  // Já tem conta e clicou em "Começar" na landing: vai direto para o app.
+  if (entry === 'cadastro' || entry === 'login') history.replaceState(null, '', `${location.pathname}#/inicio`);
+  if (entry === 'empresa') {
+    showAuthScreen({ member: session.user });
+    openLeadDialog();
+    return;
+  }
   if (!back.type && !/^#\/\w/.test(location.hash)) {
     showAuthScreen({ member: session.user });
     return;

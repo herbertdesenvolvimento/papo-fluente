@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img">
+  <circle cx="160" cy="160" r="150" fill="#f3eeff"/>
+  <g transform="translate(22 36)"><rect width="74" height="40" rx="14" fill="#fff" stroke="#e4dcfb" stroke-width="2"/><path d="M14 38l-4 12 14-12z" fill="#fff"/><text x="37" y="26" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="17" font-weight="700" fill="#6d28d9" text-anchor="middle">Hello!</text></g>
+  <clipPath id="c"><circle cx="160" cy="160" r="150"/></clipPath>
+  <g clip-path="url(#c)">
+    <g fill="#1f140e"><circle cx="160" cy="112" r="62"/><circle cx="108" cy="130" r="30"/><circle cx="212" cy="130" r="30"/><circle cx="124" cy="80" r="30"/><circle cx="196" cy="80" r="30"/><circle cx="160" cy="64" r="30"/></g>
+    <path d="M52 330c0-74 46-112 108-112s108 38 108 112z" fill="#4c1d95"/>
+    <path d="M134 220l26 30 26-30z" fill="#ffffff"/>
+    <rect x="144" y="176" width="32" height="46" rx="14" fill="#794d33"/>
+    <ellipse cx="160" cy="138" rx="50" ry="56" fill="#8d5a3b"/>
+    <ellipse cx="111" cy="142" rx="9" ry="12" fill="#794d33"/>
+    <ellipse cx="209" cy="142" rx="9" ry="12" fill="#794d33"/>
+    
+    
+    <circle cx="142" cy="142" r="4.5" fill="#2a1d3d"/>
+    <circle cx="178" cy="142" r="4.5" fill="#2a1d3d"/>
+    <circle cx="132" cy="160" r="8" fill="#f2768c" opacity=".28"/>
+    <circle cx="188" cy="160" r="8" fill="#f2768c" opacity=".28"/>
+    <path d="M146 166q14 12 28 0" fill="none" stroke="#2a1d3d" stroke-width="4" stroke-linecap="round"/>
+    
+    
+  </g>
+</svg>

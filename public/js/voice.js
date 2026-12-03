@@ -105,12 +105,21 @@ export function listEnglishVoices() {
   return window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('en'));
 }
 
+/** Vozes em português do aparelho (pt-BR primeiro). */
+export function listPortugueseVoices() {
+  if (!voiceSupport.output) return [];
+  const pt = window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('pt'));
+  const br = (v) => (v.lang.toLowerCase().replace('_', '-') === 'pt-br' ? 0 : 1);
+  return pt.sort((a, b) => br(a) - br(b) || a.name.localeCompare(b.name));
+}
+
 /* Padrões definidos no Painel do Administrador (sotaque, gênero, preferir vozes naturais). */
-const defaults = { accent: 'en-US', gender: 'female', rate: 1, preferNatural: true };
+const defaults = { accent: 'en-US', gender: 'female', ptGender: 'female', rate: 1, preferNatural: true };
 
 export function configureDefaults(v = {}) {
   if (v.accent === 'en-US' || v.accent === 'en-GB') defaults.accent = v.accent;
   if (['female', 'male', 'any'].includes(v.gender)) defaults.gender = v.gender;
+  if (['female', 'male'].includes(v.ptGender)) defaults.ptGender = v.ptGender;
   if (typeof v.rate === 'number' && v.rate >= 0.6 && v.rate <= 1.3) defaults.rate = v.rate;
   if (typeof v.preferNatural === 'boolean') defaults.preferNatural = v.preferNatural;
 }
@@ -118,33 +127,56 @@ export function configureDefaults(v = {}) {
 export const defaultRate = () => defaults.rate;
 
 const NATURAL_RE = /natural|neural|online|premium|enhanced|aprimorad/i;
-const FEMALE_RE = /female|woman|samantha|ava|allison|susan|zira|aria|jenny|emma|libby|sonia|serena|karen|moira|tessa|victoria|joanna|salli|kendra|kimberly|ivy|michelle|ana|francisca|luciana|maria|vitoria|thalita|camila|google us english|google uk english female/i;
-const MALE_RE = /male|man|daniel|alex|fred|david|mark|guy|davis|tony|ryan|thomas|oliver|arthur|george|matthew|joey|justin|antonio|donato|fabio|julio|ricardo|google uk english male/i;
+// Nomes das vozes mais comuns (Windows, Edge, Chrome, Mac, Android). Palavras inteiras, para "Manuela" não contar como "man".
+const FEMALE_RE = /\b(female|woman|feminina|samantha|ava|allison|susan|zira|aria|jenny|emma|libby|sonia|serena|karen|moira|tessa|victoria|joanna|salli|kendra|kimberly|ivy|michelle|francisca|luciana|maria|vitoria|thalita|camila|brenda|elza|giovanna|leila|leticia|manuela|yara|fernanda|helena|raquel|joana|catarina|google portugu[eê]s|google us english|google uk english female)\b/i;
+const MALE_RE = /\b(male|man|masculina|daniel|alex|fred|david|mark|guy|davis|tony|ryan|thomas|oliver|arthur|george|matthew|joey|justin|antonio|ant[oô]nio|donato|fabio|f[aá]bio|julio|j[uú]lio|ricardo|humberto|nicolau|valerio|val[eé]rio|felipe|duarte|google uk english male)\b/i;
 
-function score(v, lang) {
+/** Gênero que o nome da voz indica: 'female', 'male' ou ''. */
+export function voiceGender(v) {
+  if (MALE_RE.test(v.name) && !/\bfemale\b/i.test(v.name)) return 'male';
+  if (FEMALE_RE.test(v.name)) return 'female';
+  return '';
+}
+
+function score(v, lang, gender) {
   let n = 0;
   const vl = (v.lang || '').replace('_', '-');
   if (vl.toLowerCase() === lang.toLowerCase()) n += 8;
   if (defaults.preferNatural && NATURAL_RE.test(v.name)) n += 6;
-  if (defaults.gender === 'female' && FEMALE_RE.test(v.name) && !MALE_RE.test(v.name)) n += 4;
-  if (defaults.gender === 'male' && MALE_RE.test(v.name)) n += 4;
+  if (gender !== 'any' && voiceGender(v) === gender) n += 5;
   if (v.localService === false) n += 1; // vozes online costumam soar melhor
   return n;
 }
 
-function best(list, lang) {
-  return [...list].sort((a, b) => score(b, lang) - score(a, lang))[0] || null;
+function best(list, lang, gender) {
+  return [...list].sort((a, b) => score(b, lang, gender) - score(a, lang, gender))[0] || null;
 }
 
-function voiceFor(lang, preferredName) {
+/**
+ * Escolhe a voz. Inglês: a voz escolhida pelo aluno ou a melhor no sotaque padrão.
+ * Português: ptVoice pode ser o nome de uma voz, 'female', 'male' ou '' (padrão do painel).
+ */
+function voiceFor(lang, preferredName, ptVoice = '') {
   const voices = window.speechSynthesis.getVoices();
   const base = lang.slice(0, 2).toLowerCase();
   if (base === 'en') {
     const en = voices.filter((v) => v.lang?.toLowerCase().startsWith('en'));
-    return en.find((v) => v.name === preferredName) || best(en, defaults.accent);
+    return en.find((v) => v.name === preferredName) || best(en, defaults.accent, defaults.gender);
   }
   const same = voices.filter((v) => v.lang?.toLowerCase().replace('_', '-').startsWith(base));
-  return best(same, lang);
+  if (base === 'pt') {
+    const named = same.find((v) => v.name === ptVoice);
+    if (named) return named;
+    const gender = ['female', 'male'].includes(ptVoice) ? ptVoice : defaults.ptGender;
+    return best(same, lang === 'pt' ? 'pt-BR' : lang, gender);
+  }
+  return best(same, lang, defaults.gender);
+}
+
+/** Qual voz em português será usada (para mostrar ao aluno). */
+export function portugueseVoiceFor(ptVoice = '') {
+  if (!voiceSupport.output) return null;
+  return voiceFor('pt-BR', '', ptVoice);
 }
 
 export function onVoicesChanged(cb) {
@@ -173,7 +205,7 @@ let speakToken = 0;
  * segments: [{ text, lang: 'en-US' | 'pt-BR', rate? }]
  * Resolve com true ao terminar ou false se for interrompida.
  */
-export function speakSequence(segments, { rate = 1, voiceName = '' } = {}) {
+export function speakSequence(segments, { rate = 1, voiceName = '', ptVoice = '' } = {}) {
   const list = segments.filter((s) => s?.text?.trim());
   if (!voiceSupport.output || !list.length) return Promise.resolve(false);
   const synth = window.speechSynthesis;
@@ -195,7 +227,7 @@ export function speakSequence(segments, { rate = 1, voiceName = '' } = {}) {
       const u = new SpeechSynthesisUtterance(seg.text);
       u.lang = seg.lang || 'en-US';
       u.rate = (seg.rate || 1) * rate;
-      const v = voiceFor(u.lang, voiceName);
+      const v = voiceFor(u.lang, voiceName, ptVoice);
       if (v) u.voice = v;
       let advanced = false;
       const advance = () => {

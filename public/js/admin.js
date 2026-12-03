@@ -375,13 +375,20 @@ loaders.vozes = async () => {
   const s = await loadSiteSettings();
   $('#v-accent').value = s.voice.accent;
   $('#v-gender').value = s.voice.gender;
+  $('#v-ptgender').value = s.voice.ptGender || 'female';
   $('#v-rate').value = String(s.voice.rate);
   $('#v-rate-out').textContent = `${Number(s.voice.rate).toFixed(2)}x`;
   $('#v-natural').checked = s.voice.preferNatural;
 };
 
 function voiceFromForm() {
-  return { accent: $('#v-accent').value, gender: $('#v-gender').value, rate: Number($('#v-rate').value), preferNatural: $('#v-natural').checked };
+  return {
+    accent: $('#v-accent').value,
+    gender: $('#v-gender').value,
+    ptGender: $('#v-ptgender').value,
+    rate: Number($('#v-rate').value),
+    preferNatural: $('#v-natural').checked,
+  };
 }
 
 loaders.visual = async () => {
@@ -648,14 +655,32 @@ function bind() {
   });
 
   $('#v-rate').addEventListener('input', (e) => ($('#v-rate-out').textContent = `${Number(e.target.value).toFixed(2)}x`));
-  $('#v-test').addEventListener('click', () => {
+  $('#v-test').addEventListener('click', async () => {
     const v = voiceFromForm();
     voice.configureDefaults(v);
     voice.unlockSpeech();
-    const ok = voice.speak("Hi! I'm your English tutor. Let's practice together.", { rate: 0.95 * v.rate });
+    // O navegador carrega a lista de vozes aos poucos: espera um instante se ainda estiver vazia.
+    if (voice.voiceSupport.output && !speechSynthesis.getVoices().length) {
+      await new Promise((r) => {
+        voice.onVoicesChanged(r);
+        setTimeout(r, 1500);
+      });
+    }
+    const ok = voice.voiceSupport.output;
+    voice.speakSequence(
+      [
+        { text: "Hi! I'm your English tutor. Let's practice together.", lang: 'en-US' },
+        { text: 'E quando você errar, eu explico tudo em português.', lang: 'pt-BR' },
+      ],
+      { rate: 0.95 * v.rate },
+    );
     const en = voice.listEnglishVoices();
+    const pt = voice.listPortugueseVoices();
+    const ptMale = pt.filter((x) => voice.voiceGender(x) === 'male').length;
+    const ptFemale = pt.filter((x) => voice.voiceGender(x) === 'female').length;
+    const chosen = voice.portugueseVoiceFor('');
     $('#v-which').textContent = ok
-      ? `Este aparelho tem ${en.length} voz${en.length === 1 ? '' : 'es'} em inglês. Cada aluno ouve a voz mais parecida que existir no aparelho dele.`
+      ? `Este aparelho tem ${en.length} voz${en.length === 1 ? '' : 'es'} em inglês e ${pt.length} em português (${ptFemale} feminina${ptFemale === 1 ? '' : 's'}, ${ptMale} masculina${ptMale === 1 ? '' : 's'}). Em português, tocou: ${chosen ? chosen.name : 'nenhuma'}. Cada aluno ouve a voz mais parecida que existir no aparelho dele.`
       : 'Este navegador não fala em voz alta.';
   });
   $('#voice-form').addEventListener('submit', async (e) => {
