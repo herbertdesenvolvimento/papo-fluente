@@ -1496,7 +1496,7 @@ function showAuthScreen({ error = '', info = '', recovery = false } = {}) {
   const list = auth.providers();
   for (const btn of $$('[data-provider]')) btn.hidden = !list.includes(btn.dataset.provider);
   $('#auth-email-block').hidden = !list.includes('email');
-  $('#auth-divider').hidden = !list.some((p) => p !== 'email');
+  $('#auth-divider').hidden = !(list.includes('email') && list.some((p) => p !== 'email'));
   $('#auth-main').hidden = recovery;
   $('#reset-form').hidden = !recovery;
   $('#auth-error').textContent = error;

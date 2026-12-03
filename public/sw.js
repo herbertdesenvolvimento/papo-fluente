@@ -1,6 +1,6 @@
 // Service worker: guarda a "casca" do app para abrir offline.
 // A API nunca é armazenada em cache. Mude VERSION a cada publicação.
-const VERSION = 'papo-fluente-v7';
+const VERSION = 'papo-fluente-v8';
 const SHELL = [
   '/',
   '/index.html',
