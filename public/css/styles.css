@@ -644,6 +644,7 @@ h3.sub:first-of-type { margin-top: 0.25rem; }
 .land-nav a { padding: 0.45rem 0.8rem; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; }
 .land-nav a:hover { background: var(--surface-2); color: var(--text); }
 .land-actions { display: flex; gap: 0.5rem; }
+.land-actions .btn, .top-actions .btn { white-space: nowrap; }
 .land-actions[hidden], [data-member][hidden], [data-guest][hidden] { display: none !important; }
 main.land-main { max-width: 1140px; padding: 0 1.25rem; }
 

@@ -272,6 +272,12 @@ function renderPlanCard() {
   $('#admin-link').hidden = !app.me.isAdmin;
 }
 
+/** Links para o Painel do Administrador (topo do app e da página inicial), só para admins. */
+function showAdminLinks() {
+  const admin = Boolean(app.me && app.me.isAdmin && auth.enabled() && auth.currentUser());
+  for (const n of $$('[data-admin-link]')) n.hidden = !admin;
+}
+
 /** Busca plano e uso da conta. Se a tutora atual não estiver no plano, volta para a Gentil. */
 async function refreshMe() {
   if (!auth.enabled() || !auth.currentUser() || !app.server.reachable) {
@@ -287,6 +293,7 @@ async function refreshMe() {
   const me = await fetchMe(token);
   if (!me || !me.plan) return;
   app.me = me;
+  showAdminLinks();
   const { persona } = store.getSettings();
   if (!personaAllowed(persona)) store.updateSettings({ persona: 'gentil' });
   if (app.ready) {
@@ -508,6 +515,7 @@ function setLandingMember(user) {
   for (const n of $$('#auth-screen [data-guest]')) n.hidden = Boolean(user);
   for (const n of $$('#auth-screen [data-member]')) n.hidden = !user;
   if (user) $('#lp-member-email').textContent = user.email || 'sua conta';
+  showAdminLinks();
 }
 
 /** Barra fixa de cadastro no celular: aparece quando o botão principal sai da tela. */
@@ -1868,6 +1876,7 @@ function showApp() {
 function showAuthScreen({ error = '', info = '', recovery = false, member = null } = {}) {
   app.ready = false;
   setLandingMember(member);
+  if (member && !app.me) refreshMe(); // descobre se é admin para mostrar o link do painel
   watchSticky();
   $('#boot').hidden = true;
   $('#app-header').hidden = true;
@@ -2049,6 +2058,7 @@ function leaveAccount(info) {
   app.controller?.abort();
   app.sessionId = null;
   app.me = null;
+  showAdminLinks();
   clearTimeout(cloud.timer);
   clearTimeout(cloud.retryTimer);
   Object.assign(cloud, { pending: false, failed: false, inFlight: null, lastOk: null });
