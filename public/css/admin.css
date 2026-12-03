@@ -66,3 +66,11 @@ body.admin main { max-width: 1200px; }
 #plan-dialog .field input, #plan-dialog select { width: 100%; }
 #adm-gate[hidden] { display: none; }
 .adm-table .btn { white-space: nowrap; }
+
+/* funil e divulgação */
+.funnel-steps { counter-reset: step; }
+.code-box { white-space: pre-wrap; word-break: break-word; max-height: 16rem; overflow: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; font-size: 0.8rem; }
+.links-card { margin-top: 1rem; }
+.link-out { margin-top: 0.5rem; }
+.link-out input { flex: 1; min-width: 16rem; font-size: 0.9rem; }
+#tab-funil > .row { margin-bottom: 1rem; }

@@ -521,6 +521,113 @@ async function loadLeads() {
 }
 loaders.contatos = loadLeads;
 
+/* ---------- funil e divulgação ---------- */
+
+const FUNNEL_SQL = `create table if not exists public.funnel_daily (
+  day date not null,
+  event text not null check (char_length(event) between 1 and 40),
+  source text not null default 'direto' check (char_length(source) between 1 and 32),
+  campaign text not null default '' check (char_length(campaign) <= 48),
+  count int not null default 0,
+  primary key (day, event, source, campaign)
+);
+alter table public.funnel_daily enable row level security;
+revoke all on public.funnel_daily from anon, authenticated;
+
+create or replace function public.funnel_hit(p_day date, p_event text, p_source text, p_campaign text)
+returns void language sql security definer set search_path = public as $$
+  insert into public.funnel_daily (day, event, source, campaign, count)
+  values (p_day, p_event, p_source, p_campaign, 1)
+  on conflict (day, event, source, campaign) do update set count = funnel_daily.count + 1;
+$$;
+revoke execute on function public.funnel_hit(date, text, text, text) from public, anon, authenticated;
+grant execute on function public.funnel_hit(date, text, text, text) to service_role;`;
+
+const SOURCE_NAMES = { direto: 'Direto / sem origem', 'outros-sites': 'Outros sites', indicacao: 'Indicação' };
+const pct = (v) => (v === null || v === undefined ? '—' : `${String(v).replace('.', ',')}%`);
+
+async function copyText(text, done = 'Copiado!') {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(done);
+  } catch {
+    toast('Não consegui copiar. Selecione o texto e copie manualmente.');
+  }
+}
+
+async function loadFunnel() {
+  const days = $('#funnel-days').value;
+  const r = await api('funnel', { params: { days } });
+  $('#funnel-setup').hidden = r.ready;
+  $('#funnel-report').hidden = !r.ready;
+  if (!r.ready) {
+    $('#funnel-sql').textContent = FUNNEL_SQL;
+    return;
+  }
+  const top = Math.max(1, ...r.steps.map((s) => s.count));
+  $('#funnel-steps').replaceChildren(
+    ...r.steps.map((s, i) => {
+      const li = el(
+        'li',
+        {},
+        el('span', {}, el('strong', { text: s.label })),
+        el('span', { class: 'nowrap' }, el('strong', { text: num.format(s.count) }), i ? el('span', { class: 'hint', text: ` · ${pct(s.rate)}` }) : null),
+        el('span', { class: 'bd-bar' }),
+      );
+      li.querySelector('.bd-bar').style.setProperty('--w', `${(s.count / top) * 100}%`);
+      return li;
+    }),
+  );
+  const head = el('tr', {}, ...['Origem', 'Visitas', 'Cliques', 'Cadastros', 'Conversaram', 'Premium', 'Conversão'].map((t) => el('th', { scope: 'col', text: t })));
+  const rows = r.sources.length
+    ? r.sources.map((s) =>
+        el(
+          'tr',
+          {},
+          el('th', { scope: 'row', text: SOURCE_NAMES[s.source] || s.source }),
+          ...[s.visits, s.cta, s.signup, s.activated, s.premium].map((n) => el('td', { text: num.format(n) })),
+          el('td', { text: pct(s.conversion) }),
+        ),
+      )
+    : [el('tr', {}, el('td', { colspan: 7, class: 'muted', text: 'Ainda sem visitas neste período.' }))];
+  $('#funnel-sources').replaceChildren(el('thead', {}, head), el('tbody', {}, ...rows));
+  const camps = Object.entries(r.campaigns || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  $('#funnel-campaigns').replaceChildren(
+    ...(camps.length
+      ? camps.map(([name, n]) => el('li', {}, el('span', { text: name }), el('strong', { text: num.format(n) })))
+      : [el('li', { class: 'muted', text: 'Nenhum cadastro veio de link com campanha ainda.' })]),
+  );
+}
+
+function slug(v) {
+  return String(v || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}
+
+function updateLink() {
+  const url = new URL($('#link-page').value, location.origin);
+  url.searchParams.set('utm_source', $('#link-source').value);
+  const c = slug($('#link-campaign').value);
+  if (c) url.searchParams.set('utm_campaign', c);
+  $('#link-url').value = url.toString();
+}
+
+function bindFunnel() {
+  $('#funnel-days').addEventListener('change', () => loadFunnel().catch((err) => toast(err.message)));
+  $('#funnel-sql-copy').addEventListener('click', () => copyText(FUNNEL_SQL, 'Texto copiado. Agora cole no SQL Editor do Supabase.'));
+  for (const id of ['#link-source', '#link-campaign', '#link-page']) $(id).addEventListener('input', updateLink);
+  $('#link-form').addEventListener('submit', (e) => e.preventDefault());
+  $('#link-copy').addEventListener('click', () => copyText($('#link-url').value, 'Link copiado!'));
+  updateLink();
+}
+
+loaders.funil = loadFunnel;
+
 /* ---------- administradores ---------- */
 
 async function loadAdmins() {
@@ -557,6 +664,7 @@ loaders.admins = loadAdmins;
 /* ---------- eventos ---------- */
 
 function bind() {
+  bindFunnel();
   for (const b of $$('[data-tab]')) b.addEventListener('click', () => showTab(b.dataset.tab));
   $('.adm-tabs').addEventListener('keydown', (e) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;

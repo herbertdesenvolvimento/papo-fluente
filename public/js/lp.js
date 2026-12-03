@@ -1,6 +1,7 @@
 // Landing page (/conheca/): planos e textos vêm das configurações do site (Painel do Administrador).
 import { fetchServerConfig } from './api.js';
 import { formatBRL, renderAnnouncement, renderCycleToggle, renderPlans, renderSocial } from './plans-ui.js';
+import { captureSource, track } from './funnel.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -68,6 +69,14 @@ function watchScroll() {
     }).observe(cta);
   }
 }
+
+captureSource();
+track('lp_view', { once: 'session' });
+// Cliques em "Começar" (inclusive nos cartões de planos, criados depois).
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="/?entrar=cadastro"]');
+  if (a) track('lp_cta');
+});
 
 markMember();
 watchScroll();

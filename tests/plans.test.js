@@ -80,3 +80,23 @@ test('administrador tem acesso total: melhor plano, todas as tutoras, sem limite
   assert.equal(a.admin, true);
   assert.equal(a.expiresAt, null);
 });
+
+import { cleanSource, summarizeFunnel } from '../lib/funnel.js';
+
+test('funil: limpa a origem e calcula as taxas entre etapas', () => {
+  assert.equal(cleanSource(''), 'direto');
+  assert.equal(cleanSource('Instagram Ads!'), 'instagram-ads');
+  const r = summarizeFunnel([
+    { day: '2026-12-01', event: 'lp_view', source: 'instagram', campaign: '', count: 80 },
+    { day: '2026-12-01', event: 'home_view', source: 'direto', campaign: '', count: 20 },
+    { day: '2026-12-01', event: 'lp_cta', source: 'instagram', campaign: '', count: 30 },
+    { day: '2026-12-01', event: 'signup', source: 'instagram', campaign: '', count: 10 },
+    { day: '2026-12-02', event: 'activated', source: 'instagram', campaign: '', count: 8 },
+  ]);
+  assert.equal(r.steps[0].count, 100);
+  assert.equal(r.steps[1].rate, 30);
+  assert.equal(r.steps[2].overall, 10);
+  assert.equal(r.steps[3].rate, 80);
+  assert.equal(r.sources[0].source, 'instagram');
+  assert.equal(r.sources[0].conversion, 12.5);
+});

@@ -6,6 +6,7 @@ import { demoOpening, demoReply } from './demo.js';
 import * as voice from './voice.js';
 import { isGoodRepeat, practiceLine } from './practice.js';
 import * as auth from './auth.js';
+import { captureSource, track } from './funnel.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -317,6 +318,7 @@ function premiumNote() {
 }
 
 function renderPlansView() {
+  track('plan_view', { once: 'session' });
   const site = app.site;
   if (!site) {
     $('#app-plans').replaceChildren(el('p', { class: 'muted', text: 'Os planos não estão disponíveis agora (sem conexão com o servidor).' }));
@@ -341,7 +343,16 @@ function renderPlansView() {
       if (id === current) return { label: 'Plano atual', disabled: true };
       if (id === 'basic') return { label: 'Plano gratuito', disabled: true, note: current !== 'basic' ? 'Você volta para ele se o seu plano acabar.' : '' };
       if (id === 'enterprise') return { label: 'Falar com a gente', onClick: openLeadDialog };
-      return { label: 'Assinar — em breve', primary: true, disabled: true, note: premiumNote() };
+      return {
+        label: 'Quero o Premium',
+        primary: true,
+        note: premiumNote(),
+        onClick: () => {
+          track('premium_interest', { once: 'session' });
+          const email = site.branding?.supportEmail;
+          toast(email ? `Anotamos seu interesse! A assinatura online chega em breve. Para ativar agora, escreva para ${email}.` : 'Anotamos seu interesse! A assinatura online chega em breve.');
+        },
+      };
     },
   });
   $('#plans-support').textContent = supportLine();
@@ -423,6 +434,7 @@ function bindLeadDialog() {
     try {
       await siteAction(body);
       dialog.close();
+      track('lead');
       toast('Recebemos seu contato! Respondemos em breve por e-mail.');
     } catch (ex) {
       err.textContent = ex.message;
@@ -543,7 +555,10 @@ function bindLanding() {
     });
   }
   for (const btn of $$('[data-auth-open]')) {
-    btn.addEventListener('click', () => openAuth(btn.dataset.authOpen));
+    btn.addEventListener('click', () => {
+      if (btn.dataset.authOpen === 'signup') track('home_cta');
+      openAuth(btn.dataset.authOpen);
+    });
   }
   for (const a of $$('[data-scroll]')) {
     a.addEventListener('click', (e) => {
@@ -561,6 +576,7 @@ function bindLanding() {
 
 function renderPersonaSwitches() {
   const { persona } = store.getSettings();
+  $('#chat-panel').dataset.persona = persona;
   for (const host of $$('[data-persona-switch]')) {
     host.replaceChildren(
       ...Object.entries(PERSONA_INFO).map(([id, info]) =>
@@ -668,6 +684,8 @@ function renderHome() {
   const pct = Math.min(100, Math.round((p.today / goal) * 100));
   $('#goal-text').textContent = `${Math.min(p.today, goal)} de ${goal} falas`;
   $('#goal-bar').style.width = `${pct}%`;
+  $('#goal').style.setProperty('--pct', String(pct));
+  $('#goal-pct').textContent = `${pct}%`;
   $('#goal').classList.toggle('done', p.today >= goal);
   $('#goal').setAttribute('aria-label', `Meta de hoje: ${p.today} de ${goal} falas`);
   $('#goal-hint').textContent =
@@ -1018,6 +1036,7 @@ async function callTutor({ forceDemo = false, authRetry = false } = {}) {
       return null;
     }
     if (err?.code === 'plan_limit') {
+      track('limit_hit', { once: `limit:${new Date().toISOString().slice(0, 10)}` });
       if (app.me) app.me.usedToday = app.me.dailyMessages;
       renderUsageNote();
       showError(message);
@@ -1052,6 +1071,8 @@ async function sendUserText(text, { spoken = false } = {}) {
     if (inputMode() === 'voz') setTalkState('idle', 'Não consegui a resposta da tutora. Veja o aviso acima e tente de novo.');
     return;
   }
+  const me = auth.enabled() ? auth.currentUser() : null;
+  if (me) track('activated', { once: `activated:${me.id}` });
   if (inputMode() === 'voz') await tutorTurn(msg);
   else if (store.getSettings().autoSpeak) speakText(msg.content);
 }
@@ -1590,6 +1611,14 @@ function processPhoto(file) {
   });
 }
 
+function bindHome() {
+  $('#tile-topics').addEventListener('click', () => {
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('#h-quick').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    setTimeout(() => $('#quick-topics button')?.focus({ preventScroll: true }), smooth ? 450 : 0);
+  });
+}
+
 function bindProfile() {
   $('#onboarding-finish').addEventListener('click', finishOnboarding);
   $('#profile-name').addEventListener('input', (e) => {
@@ -1871,6 +1900,7 @@ async function startAccount(user) {
     if (!store.savedAt() || String(remote.savedAt || '') >= store.savedAt()) store.applyRemote(remote);
     else scheduleSync(); // este aparelho tem mudanças mais novas
   } else if (!remoteFailed) {
+    track('signup', { once: `signup:${user.id}` });
     // Conta nova na nuvem: o nome da conta vale mais que o que estava no aparelho.
     if (!store.getProfile().name && user.name) store.updateProfile({ name: user.name });
     // Primeira vez nesta conta: leva para a personalização (perfil, tutora, aparência).
@@ -1894,6 +1924,7 @@ async function startAccount(user) {
 let authMode = 'login'; // 'login' | 'signup'
 
 function showApp() {
+  document.body.classList.add('in-app');
   $('#boot').hidden = true;
   if ($('#auth-dialog').open) $('#auth-dialog').close();
   $('#lp-sticky').hidden = true;
@@ -1915,7 +1946,9 @@ function showApp() {
 
 function showAuthScreen({ error = '', info = '', recovery = false, member = null } = {}) {
   app.ready = false;
+  document.body.classList.remove('in-app');
   setLandingMember(member);
+  if (!member) track('home_view', { once: 'session' });
   if (member && !app.me) refreshMe(); // descobre se é admin para mostrar o link do painel
   watchSticky();
   $('#boot').hidden = true;
@@ -2148,15 +2181,25 @@ function cacheAuthConfig(cfg) {
 function takeEntryRequest() {
   const q = new URLSearchParams(location.search);
   const want = q.get('contato') === 'empresa' ? 'empresa' : ['cadastro', 'login'].includes(q.get('entrar')) ? q.get('entrar') : '';
-  if (q.has('entrar') || q.has('contato')) history.replaceState(null, '', location.pathname + location.hash);
+  if (q.has('entrar') || q.has('contato')) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    // Veio da landing: a visita já foi contada lá.
+    try {
+      sessionStorage.setItem('papo-fluente:funil:home_view', '1');
+    } catch {
+      /* ignora */
+    }
+  }
   return want;
 }
 
 async function init() {
+  captureSource();
   const entry = takeEntryRequest();
   bindPersonaSwitches();
   bindSettings();
   bindProfile();
+  bindHome();
   bindAuth();
   bindLanding();
   bindLeadDialog();

@@ -11,6 +11,7 @@
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/app2.css" />
     <script src="/js/theme-boot.js"></script>
     <script type="module" src="/js/app.js"></script>
   </head>
@@ -346,35 +347,57 @@
     <p class="announce" id="app-announce" role="status" hidden></p>
     <main id="main" tabindex="-1" hidden>
       <!-- INÍCIO -->
-      <section id="view-inicio" class="view" aria-labelledby="h-inicio" hidden>
-        <div class="hero">
-          <div class="hello">
-            <a href="#/perfil" class="avatar avatar-lg" id="home-avatar" aria-label="Editar seu perfil"></a>
-            <div>
-              <p class="eyebrow" id="home-greeting">Olá!</p>
-              <h1 id="h-inicio">Seu inglês melhora quando você fala.</h1>
+      <section id="view-inicio" class="view home2" aria-labelledby="h-inicio" hidden>
+        <header class="home-head">
+          <a href="#/perfil" class="avatar avatar-lg" id="home-avatar" aria-label="Editar seu perfil"></a>
+          <div class="home-hello">
+            <p class="eyebrow" id="home-greeting">Olá!</p>
+            <h1 id="h-inicio">Pronto para falar inglês hoje?</h1>
+          </div>
+        </header>
+
+        <article class="hero-card" aria-labelledby="h-hero-card">
+          <div class="hero-card-text">
+            <p class="pill"><span class="pill-dot" aria-hidden="true"></span> Tutora de conversa por IA</p>
+            <h2 id="h-hero-card">Converse em voz alta, sem vergonha de errar</h2>
+            <p class="lead" id="home-lead">
+              Converse em voz alta com a tutora: ela responde falando, corrige o que você disse com explicação em português
+              e pede para você repetir do jeito certo.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary btn-lg" href="#/praticar">
+                <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+                Conversar agora
+              </a>
+              <button type="button" class="btn btn-ghost btn-lg" id="resume-btn" hidden>Continuar a última</button>
             </div>
           </div>
-          <p class="lead" id="home-lead">
-            Converse em voz alta com a tutora: ela responde falando, corrige o que você disse com explicação em português
-            e pede para você repetir do jeito certo.
-          </p>
+          <img class="hero-tutor" src="/img/lp/hero.svg" alt="" width="220" height="220" />
+        </article>
+
+        <div class="home-grid">
           <div class="goal" id="goal">
-            <div class="goal-head">
-              <strong>Meta de hoje</strong>
-              <span id="goal-text"></span>
+            <div class="goal-ring" aria-hidden="true"><span id="goal-pct">0%</span></div>
+            <div class="goal-body">
+              <div class="goal-head">
+                <strong>Meta de hoje</strong>
+                <span id="goal-text"></span>
+              </div>
+              <div class="meter" aria-hidden="true"><span id="goal-bar"></span></div>
+              <p class="hint" id="goal-hint"></p>
             </div>
-            <div class="meter" aria-hidden="true"><span id="goal-bar"></span></div>
-            <p class="hint" id="goal-hint"></p>
           </div>
-          <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="#/praticar">Montar uma conversa</a>
-            <button type="button" class="btn btn-ghost btn-lg" id="resume-btn" hidden>Continuar a última</button>
-          </div>
+
+          <nav class="tiles" aria-label="Atalhos">
+            <a class="tile tile-hot" href="#/praticar"><span class="tile-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg></span><svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Treino de fala</strong><span>Escolha nível, tema e tutora</span></a>
+            <button type="button" class="tile" id="tile-topics"><span class="tile-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></span><svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Temas rápidos</strong><span>Um toque e a conversa começa</span></button>
+            <a class="tile" href="#/progresso"><span class="tile-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10H4Zm6.5 0V4h3v16h-3ZM17 20v-7h3v7h-3Z"/></svg></span><svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Seu progresso</strong><span>Sequência, falas e temas</span></a>
+            <a class="tile" href="#/perfil"><span class="tile-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg></span><svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Sua tutora e perfil</strong><span>Personalidade, voz e aparência</span></a>
+          </nav>
         </div>
 
         <section class="quick" aria-labelledby="h-quick">
-          <h2 id="h-quick">Comece rápido</h2>
+          <h2 id="h-quick" tabindex="-1">Temas rápidos</h2>
           <p class="hint" id="quick-hint">Toque em um tema e a conversa começa na hora.</p>
           <div class="quick-topics" id="quick-topics"></div>
         </section>
@@ -383,22 +406,6 @@
           <span>Deixe o app com a sua cara:</span>
           <a href="#/perfil">coloque seu nome, foto e escolha o tema</a>
         </p>
-
-        <h2 class="section-title">Como funciona</h2>
-        <ul class="feature-list">
-          <li>
-            <h2>Fale, não digite</h2>
-            <p>Toque no microfone uma vez e a conversa segue por voz, nos dois sentidos.</p>
-          </li>
-          <li>
-            <h2>Corrija falando</h2>
-            <p>A tutora explica o erro em português e você repete a frase certa em voz alta.</p>
-          </li>
-          <li>
-            <h2>No seu ritmo</h2>
-            <p>Iniciante, intermediário ou avançado. Prefere digitar? O teclado continua lá.</p>
-          </li>
-        </ul>
       </section>
 
       <!-- PRATICAR: escolha -->
@@ -433,9 +440,16 @@
         <!-- PRATICAR: chat -->
         <div id="chat-panel" class="chat" hidden>
           <div class="chat-head">
-            <div>
+            <div class="chat-who">
+              <span class="tutor-face" aria-hidden="true">
+                <img class="face-gentil" src="/img/lp/hero.svg" alt="" width="52" height="52" />
+                <img class="face-desbocada" src="/img/lp/tutora-desbocada.svg" alt="" width="52" height="52" />
+                <i class="online-dot"></i>
+              </span>
+              <div>
               <h1 class="chat-title" id="chat-title">Conversa</h1>
               <p class="chat-sub" id="chat-sub"></p>
+              </div>
             </div>
             <div class="chat-tools">
               <div class="persona-switch compact" role="radiogroup" aria-label="Personalidade da tutora" data-persona-switch></div>
@@ -466,14 +480,18 @@
               <button type="button" class="icon-btn" id="kbd-btn" aria-label="Digitar em vez de falar" title="Digitar em vez de falar">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm-9 3h2v2h-2V8Zm0 3h2v2h-2v-2ZM8 8h2v2H8V8Zm0 3h2v2H8v-2Zm-1 2H5v-2h2v2Zm0-3H5V8h2v2Zm9 7H8v-2h8v2Zm0-4h-2v-2h2v2Zm0-3h-2V8h2v2Zm3 3h-2v-2h2v2Zm0-3h-2V8h2v2Z"/></svg>
               </button>
+              <span class="orb-wrap">
+              <span class="orb-ring" aria-hidden="true"></span>
               <button type="button" class="talk-btn" id="talk-btn" data-state="idle" aria-label="Falar">
                 <svg class="ico-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
                 <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
               </button>
+              </span>
               <button type="button" class="icon-btn" id="replay-btn" aria-label="Ouvir de novo a última fala da tutora" title="Ouvir de novo">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7Z"/></svg>
               </button>
             </div>
+            <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <div class="talk-extra">
               <button type="button" class="btn btn-sm btn-ghost" id="skip-btn" hidden>Pular repetição</button>
               <label class="check small"><input type="checkbox" id="handsfree-toggle" /> Conversa contínua (o microfone abre sozinho depois que a tutora fala)</label>

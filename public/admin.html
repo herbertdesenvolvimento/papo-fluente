@@ -30,6 +30,7 @@
       <div id="adm-app" hidden>
         <nav class="adm-tabs" role="tablist" aria-label="Seções do painel">
           <button type="button" role="tab" data-tab="visao" aria-selected="true">Visão geral</button>
+          <button type="button" role="tab" data-tab="funil" aria-selected="false">Funil e divulgação</button>
           <button type="button" role="tab" data-tab="usuarios" aria-selected="false">Usuários</button>
           <button type="button" role="tab" data-tab="planos" aria-selected="false">Planos e preços</button>
           <button type="button" role="tab" data-tab="cupons" aria-selected="false">Cupons</button>
@@ -179,6 +180,78 @@
             </section>
             <div class="row end"><button type="submit" class="btn btn-primary">Salvar personalização</button></div>
           </form>
+        </section>
+
+        <!-- FUNIL -->
+        <section class="adm-panel" id="tab-funil" role="tabpanel" aria-labelledby="h-funil" hidden>
+          <h1 id="h-funil">Funil e divulgação</h1>
+          <p class="muted">Quantas pessoas passaram por cada etapa, de onde vieram e quanto converteu. Só contagens: nada pessoal é guardado.</p>
+          <div class="row wrap">
+            <label for="funnel-days">Período</label>
+            <select id="funnel-days">
+              <option value="7">Últimos 7 dias</option>
+              <option value="30" selected>Últimos 30 dias</option>
+              <option value="90">Últimos 90 dias</option>
+            </select>
+          </div>
+          <div id="funnel-setup" class="card" hidden>
+            <h2>Falta um passo para ligar o funil</h2>
+            <p>Abra o Supabase → <strong>SQL Editor</strong> → <strong>New query</strong>, cole o texto abaixo e clique em <strong>Run</strong>. Depois volte aqui e recarregue a página.</p>
+            <pre id="funnel-sql" class="code-box"></pre>
+            <button type="button" class="btn btn-sm" id="funnel-sql-copy">Copiar o texto</button>
+          </div>
+          <div id="funnel-report">
+            <div class="adm-grid">
+              <article class="card">
+                <h2>Etapas</h2>
+                <p class="hint">% ao lado = quantos passaram da etapa anterior para esta.</p>
+                <ol id="funnel-steps" class="breakdown funnel-steps"></ol>
+              </article>
+              <article class="card">
+                <h2>Por origem</h2>
+                <div class="table-wrap"><table class="adm-table" id="funnel-sources"></table></div>
+                <p class="hint">Conversão = cadastros ÷ visitas daquela origem.</p>
+                <h2>Campanhas (cadastros)</h2>
+                <ul id="funnel-campaigns" class="breakdown"></ul>
+              </article>
+            </div>
+          </div>
+
+          <article class="card links-card">
+            <h2>Links de divulgação</h2>
+            <p class="muted">Use um link diferente em cada lugar onde divulgar. Assim o funil mostra de onde vêm os cadastros.</p>
+            <form id="link-form" class="adm-form-grid" novalidate>
+              <div class="field">
+                <label for="link-source">Onde vai divulgar</label>
+                <select id="link-source">
+                  <option value="instagram">Instagram</option>
+                  <option value="facebook">Facebook</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="tiktok">TikTok</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="google">Google (anúncios)</option>
+                  <option value="linkedin">LinkedIn</option>
+                  <option value="email">E-mail</option>
+                  <option value="indicacao">Indicação / parceiro</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="link-campaign">Nome da campanha (opcional)</label>
+                <input id="link-campaign" maxlength="48" placeholder="ex.: lancamento-dezembro" />
+              </div>
+              <div class="field">
+                <label for="link-page">Página</label>
+                <select id="link-page">
+                  <option value="/conheca/">Página de vendas (/conheca)</option>
+                  <option value="/">Página inicial</option>
+                </select>
+              </div>
+            </form>
+            <div class="row wrap link-out">
+              <input id="link-url" readonly aria-label="Link pronto" />
+              <button type="button" class="btn btn-primary" id="link-copy">Copiar link</button>
+            </div>
+          </article>
         </section>
 
         <!-- CONTATOS -->
